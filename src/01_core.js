@@ -32,4 +32,6 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('erode.' + k)) ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('erode.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
 };
-const settings = Object.assign({ sens: 1, vol: .8, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, store.get('settings', {}));
+/* ---------- Picture settings. Automatic trades sharpness for speed by itself; the others set where it may go. ---------- */
+const GFX = { auto: { n: 'Automatic', top: 1, min: .45, sh: 2048, ms: 4, near: 1.95, dense: 1 }, low: { n: 'Low', top: .7, min: .4, sh: 1024, ms: 0, near: 1.35, dense: .5 }, medium: { n: 'Medium', top: .85, min: .5, sh: 2048, ms: 2, near: 1.7, dense: .75 }, high: { n: 'High', top: 1, min: 1, sh: 4096, ms: 4, near: 1.95, dense: 1 } };
+const settings = Object.assign({ sens: 1, vol: .8, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, store.get('settings', {})); settings.gfx ??= 'auto'; settings.fps ??= false; const gfx = () => GFX[settings.gfx] || GFX.auto;

@@ -19,7 +19,7 @@ addEventListener('pointerup', e => { if (e.target.closest && e.target.closest('#
 if (DESK) {
   DESK.onFull(v => { fs.dk = v; fullLabel(); }); $('quit').style.display = $('tQuit').style.display = ''; if (!settings.full && fs.dk) DESK.full(false);
   $('tQuit').onclick = e => { e.stopPropagation(); DESK.quit(); };
-  $('quit').onclick = () => { const b = $('quit'); if (G.place === 'world' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? This trip and all you carry is lost'; return; } DESK.quit(); };
+  $('quit').onclick = () => { const b = $('quit'); b.textContent = 'Saving…'; tripSave(); setTimeout(() => DESK.quit(), 120); };
 }
 const PASS = /^(F5|F11|F12)$/, NAVK = /^(Browser|Launch|Media)|^(ContextMenu|Backspace|PageUp|PageDown|Home|End|Slash|Quote|F1|F3|F6|F7|F10)$/;
 addEventListener('keydown', e => {

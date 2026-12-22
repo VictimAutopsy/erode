@@ -100,7 +100,8 @@ function tallyPay(g) { // big things are set down beside him; small ones go in y
   for (const k of ['cell', 'tape', 'coil', 'sensor']) if (g[k]) P.bag[k] += g[k]; const put = i => { const a = tal.yaw + 1.25, o = { x: tal.x + Math.sin(a) * 3.4, z: tal.z + Math.cos(a) * 3.4, y: P.y }; collide(o, .8); spawnBig(i, o.x, o.z); }; if (g.part) put({ k: 'part', t: g.part });
   if (g.tool || g.gun) { const l = (g.tool ? Object.keys(TOOL) : ['riveter', 'arc', 'longbolt']).filter(t => !ownsUp(t)); if (!l.length) P.bag.cell += 5; else { const id = pick(l), o = things.find(o => o.item && o.item.t === id); if (o) takeThing(o); put({ k: g.tool ? 'up' : 'wpn', t: id }); } }
 }
-function tallyDo(a, v) {
+function tallyDo(...a) { tripT = Math.min(tripT, .5); return tallyDo1(...a); }
+function tallyDo1(a, v) {
   if (a === 'give') { const w = wantNow(); if (!canGive(w)) return; if (w.bag) for (const k in w.bag) P.bag[k] -= w.bag[k]; else unload(slotOf(isWant(w))); S.tally.n++; tal.dress(); tallyPay(w.gift); tal.last = w.thanks; audio.fixed(); for (const s of tal.rig.swing) s.v.kick(mr(-4, 4)); for (let i = 0; i < 3; i++) audio.play('bell', { x: tal.x, z: tal.z, reach: 90, gain: .22, rate: [1.9, 2.25, 2.85][i], delay: i * .22, wet: .4 }); if (S.tally.n >= TW.length) { closePanel(); tell(TALLYEND); say('SOMEONE ANSWERED', '', 5, 'var(--amber)'); } return; }
   const [, cost] = SHOP[v]; if (P.bag.cell < cost || PART[v] && tal.sold) return; P.bag.cell -= cost; if (PART[v]) { tal.sold = 1; tallyPay({ part: v }); } else P.bag[v] += v === 'tape' ? 4 : 3; tal.last = pick(['He counts it twice and pushes one back.', 'He makes a mark in the ledger. The ledger is mostly marks.', 'He taps his chest plate, where the shop\'s name used to be.']); audio.play('latch', { gain: .6 });
 }
