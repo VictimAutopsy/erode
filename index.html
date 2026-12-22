@@ -1877,6 +1877,7 @@ const SIGHT = { // fov and distance while aiming; hip and aimed error in radians
 settings.aimSens ??= .8; settings.aimToggle ??= false; settings.aimHelp ??= true;
 Object.assign(P, { ads: 0, steady: 0, bloom: 0, side: 1, sideK: 1, brace: false, braceT: false, climb: 0, snap: 0 }); input.aim = false;
 const sightOf = () => SIGHT[anim.gun && anim.gun.gid] || SIGHT.rifle, canAim = () => G.place === 'world' && G.mode === 'play' && !P.rig && !P.held && !P.zip && !P.tear && P.meleeT < .15 && anim.crawl < .4;
+cam.fov = 62; // the look speed reads it before the camera first moves
 const lookK = () => lerp(1, settings.aimSens * Math.tan(cam.fov * Math.PI / 360) / Math.tan(31 * Math.PI / 180), P.ads);
 const aimErr = () => { const g = sightOf(); return lerp(g.hip * (1 + .9 * clamp(P.speed / 6)), g.aim, P.ads * P.steady) + P.bloom; };
 function aimDown(on) { // the aim button, for a mouse or a trigger
