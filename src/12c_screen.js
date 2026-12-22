@@ -1,0 +1,28 @@
+/* ---------- 12c. Full screen, and keeping presses out of the browser. ----------
+   A handheld's layout can send Tab, Esc, Alt+arrows, a right click or the mouse's Back button. The game takes them all. */
+settings.full ??= true;
+const fs = { off: false, at: -1e9, el: () => document.fullscreenElement || document.webkitFullscreenElement, can: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) };
+/* Browsers allow this only straight after a real click, tap or key; a controller button does not count for most of them. */
+function goFull() {
+  if (fs.el() || !fs.can()) return; const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; fs.at = performance.now(); let p; try { p = f.call(d, { navigationUI: 'hide' }); } catch (e) { return; }
+  if (p && p.then) p.then(() => { fs.off = false; if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock().catch(() => {}); }, () => {});
+}
+function leaveFull() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (fs.el() && f) { const p = f.call(document); if (p && p.catch) p.catch(() => {}); } }
+const wantFull = () => { if (settings.full && !fs.off && performance.now() - fs.at > 400) goFull(); };
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { fs.at = performance.now(); if (!fs.el()) { fs.off = true; if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } fullLabel(); });
+function fullLabel() { $('sFull').textContent = !fs.can() ? 'Not allowed on this page' : fs.el() ? 'On' : 'Off'; $('sFull').disabled = !fs.can(); $('tFull').style.display = fs.can() && !fs.el() ? '' : 'none'; }
+const toggleFull = () => { if (fs.el()) { settings.full = false; leaveFull(); } else { settings.full = true; fs.off = false; goFull(); setTimeout(() => { if (!fs.el() && fs.can()) { $('sFull').textContent = 'Tap the screen once'; fs.off = false; } }, 500); } store.set('settings', settings); };
+$('sFull').onclick = toggleFull; $('tFull').onclick = e => { e.stopPropagation(); toggleFull(); }; fullLabel();
+addEventListener('pointerup', e => { if (e.target.closest && e.target.closest('#sFull,#tFull')) return; wantFull(); }, true);
+
+const PASS = /^(F5|F11|F12)$/, NAVK = /^(Browser|Launch|Media)|^(ContextMenu|Backspace|PageUp|PageDown|Home|End|Slash|Quote|F1|F3|F6|F7|F10)$/;
+addEventListener('keydown', e => {
+  if (PASS.test(e.code)) return; const typing = e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox', cmd = e.ctrlKey || e.metaKey; if (typing) return;
+  if (G.mode === 'play' ? !(cmd && /^Key[RTNWLI]$/.test(e.code)) : NAVK.test(e.code) || e.altKey || /^Alt/.test(e.code)) e.preventDefault();
+}, true);
+addEventListener('keyup', e => { if (/^Alt|^ContextMenu/.test(e.code)) e.preventDefault(); }, true);
+for (const n of ['mousedown', 'mouseup', 'auxclick', 'pointerdown', 'pointerup']) addEventListener(n, e => { if (e.button > 0) e.preventDefault(); }, true);
+for (const n of ['contextmenu', 'dragstart', 'selectstart', 'gesturestart']) addEventListener(n, e => e.preventDefault(), true);
+addEventListener('wheel', e => { if (e.ctrlKey || !document.querySelector('.panel.on')) e.preventDefault(); }, { passive: false, capture: true });
+/* If something still gets through, the browser asks before it throws a trip away. */
+addEventListener('beforeunload', e => { if (G.place === 'world' && ['play', 'pause', 'rig', 'panel', 'atlas'].includes(G.mode)) { e.preventDefault(); e.returnValue = ''; } });

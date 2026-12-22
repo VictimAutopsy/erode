@@ -29,7 +29,7 @@ function aimRay() { // camera ray with arm sway applied
 }
 function rayHit(o, d, max) { // nearest machine, relay node, wall or ground
   let hit = null, head = false, node = null, best = max; const ball = (x, y, z, r) => { const ox = x - o.x, oy = y - o.y, oz = z - o.z, b = ox * d.x + oy * d.y + oz * d.z; if (b < 0) return 1e9; const m = ox * ox + oy * oy + oz * oz - b * b; return m > r * r ? 1e9 : Math.max(.01, b - Math.sqrt(r * r - m)); };
-  best = castWorld(o.x, o.y, o.z, d.x, d.y, d.z, max, true); if (G.hauler && G.place === 'world') best = G.hauler.ray(o, d, best); if (G.place === 'world') best = proRay(o, d, best); const wall = best;
+  best = castWorld(o.x, o.y, o.z, d.x, d.y, d.z, max, true); if (G.hauler && G.place === 'world') best = G.hauler.ray(o, d, best); if (G.place === 'world') best = tal.ray(o, d, proRay(o, d, best)); const wall = best;
   for (const e of stalkers) { if (e.dead) continue; for (const [x, y, z, r, h] of e.hits()) { const t = ball(x, y, z, r); if (t < Math.min(wall, best + (h ? .9 : 0))) { best = t; hit = e; head = !!h; } } }
   if (G.place === 'world') for (const s of SITES) if (s.nodes && Math.hypot(s.x - o.x, s.z - o.z) < max + 10) for (const n of s.nodes) if (n.hp > 0) { const t = ball(n.x, n.y, n.z, .85); if (t < best + 1.2) { best = t; hit = null; node = n; node.s = s; } }
   return { t: best, e: hit, head, node };
