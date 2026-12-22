@@ -26,7 +26,7 @@ class ErosionAudioEngine {
   }
   bedNoise(type, f, q) { const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(p).connect(this.world); s.start(0, Math.random() * 2); return { g: g.gain, f: b.frequency, p: p.pan }; }
   bed(k, dest, as = k) { if (!this.bufs[k]) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.bufs[k][0]; s.loop = true; g.gain.value = 0; s.connect(g).connect(p).connect(dest); s.start(0, Math.random()); this.beds[as] = { g: g.gain, r: s.playbackRate, p: p.pan }; }
-  set(b, gain, rate, pan, k = .12) { if (!b) return; const t = this.ctx.currentTime; b.g.setTargetAtTime(gain, t, k); if (rate) b.r.setTargetAtTime(rate, t, k); if (pan !== undefined) b.p.setTargetAtTime(clamp(pan, -1, 1), t, k); }
+  set(b, gain, rate, pan, k = .12) { if (!b || !Number.isFinite(gain + (rate || 0) + (pan || 0))) return; const t = this.ctx.currentTime; b.g.setTargetAtTime(gain, t, k); if (rate) b.r.setTargetAtTime(rate, t, k); if (pan !== undefined) b.p.setTargetAtTime(clamp(pan, -1, 1), t, k); }
   /* Read ear damage and rebuild the hearing model. */
   erode() {
     const l = this.ear.l = 1 - subs.sev('ear_l'), r = this.ear.r = 1 - subs.sev('ear_r'); this.width = Math.min(l, r) * .85 + .15 * Math.max(l, r); if (!this.ctx) return; const t = this.ctx.currentTime;
@@ -41,7 +41,7 @@ class ErosionAudioEngine {
     const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = pick(bs); s.playbackRate.value = rate * mr(1 - vary, 1 + vary); g.gain.value = gain; p.pan.value = clamp(pan, -1, 1); let n = s; if (cut < 16000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = .4; n = s.connect(f); } n.connect(g).connect(p).connect(dest || this.world); if (wet > .02) { const w = c.createGain(); w.gain.value = wet; p.connect(w).connect(this.send); } this.voices++; s.onended = () => { this.voices--; p.disconnect(); }; s.start(now + delay); return s;
   }
   step(left, sev, hard = 1, plate) { const pan = left ? -.22 : .22; this.play(plate ? 'stepPlate' : 'stepAsh', { gain: .42 * hard, pan, wet: plate ? .4 : .14, vary: .08 }); this.play('servo', { gain: .07 + .07 * sev, pan, rate: 1 - sev * .25, vary: .12, wet: .1 }); if (sev > .3) this.play('ping', { gain: .1 * sev, pan, rate: .7 }); }
-  shot(id = 'rifle') { this.play(id, { gain: { rifle: .5, riveter: .68, longbolt: .55 }[id], pan: .06, wet: { rifle: .5, riveter: .7, longbolt: .35 }[id], vary: .03 }); }
+  shot(id = 'rifle') { this.play(id, { gain: { rifle: .5, riveter: .68, longbolt: .55, arc: .55 }[id], pan: .06, wet: { rifle: .5, riveter: .7, longbolt: .35, arc: .6 }[id], vary: .03 }); }
   dry() { this.play('dry', { gain: .3 }); }
   swing(big) { this.play('whoosh', { gain: big ? .55 : .4, rate: big ? .75 : 1 }); this.play('servo', { gain: .16, rate: .8 }); }
   clang(x, z, big) { this.play(big ? 'clang' : 'ping', { x, z, gain: big ? .75 : .4 }); }
@@ -56,7 +56,7 @@ class ErosionAudioEngine {
   speak(i) { this.play('say' + i, { gain: .62, wet: 1, vary: 0, rate: .94 }); }
   /* Called every frame with everything the beds need to know. */
   frame(s) {
-    if (!this.ctx || this.ctx.state !== 'running') return; const t = this.ctx.currentTime, set = (g, v, k = .2) => g.setTargetAtTime(v, t, k), inn = s.indoor;
+    if (!this.ctx || this.ctx.state !== 'running') return; const t = this.ctx.currentTime, set = (g, v, k = .2) => Number.isFinite(v) && g.setTargetAtTime(v, t, k), inn = s.indoor;
     set(this.sends[0].gain, s.home ? 0 : 1 - inn, .3); set(this.sends[1].gain, s.home ? .8 : inn, .3);
     set(this.wind.g, s.home ? .012 : (.1 + .05 * Math.sin(t * .31) + .16 * s.storm) * (1 - .6 * inn), .5); set(this.wind.f, 260 + 120 * Math.sin(t * .23) + 260 * s.storm, .5); set(this.gust.g, s.home ? 0 : Math.max(0, Math.sin(t * .47) * Math.sin(t * .19) - .2 + s.storm * .6) * .1 * (1 - .7 * inn), .4); set(this.gust.f, 700 + 500 * Math.sin(t * .7), .4); set(this.gust.p, .7 * Math.sin(t * .13) * this.width, .4); set(this.hush.g, s.storm * .035 * (1 - .6 * inn), .5); set(this.roar.g, s.furnace * .5 + (s.home ? .09 : 0), .4);
     this.set(this.beds.motor, .03 + .035 * clamp(s.speed / 8) + .03 * (1 - s.integ), .72 + .5 * clamp(s.speed / 8) + (1 - s.integ) * .1 * Math.sin(t * 7)); this.set(this.beds.scrape, s.drag * .22, .8 + s.speed * .06, 0, .05); this.set(this.beds.gravel, s.drag * .1 + (s.speed > 7 ? .05 : 0), 1, 0, .06);

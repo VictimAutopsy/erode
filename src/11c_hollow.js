@@ -1,6 +1,6 @@
 /* ---------- 13. The Hollow: forty-one pods, a lift, a bench, and what the children drew ---------- */
 const podU = { t: { value: 0 } }, crtU = { t: podU.t };
-const NOISE = 'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}';
+
 const podMat = new THREE.ShaderMaterial({ uniforms: podU, vertexShader: 'varying vec2 q;varying vec3 col,vn,vv;varying float sd;void main(){q=uv;col=instanceColor;sd=float(gl_InstanceID);vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vn=normalize(mat3(modelMatrix*instanceMatrix)*normal);vv=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader: `uniform float t;varying vec2 q;varying vec3 col,vn,vv;varying float sd;${NOISE}
   float cap(vec2 p,vec2 a,vec2 b,float r,float s){vec2 g=p-a,h=b-a;float k=clamp(dot(g,h)/dot(h,h),0.,1.);return length(g-h*k)-mix(r,s,k);}
