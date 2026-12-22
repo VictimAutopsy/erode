@@ -59,7 +59,6 @@ function canSee(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz =
 
 /* ---- chunks ---- */
 const world = new Group(); scene.add(world);
-const texClone = (t, rx, ry) => { const o = {}; for (const k of ['map', 'normalMap']) { o[k] = t[k].clone(); o[k].repeat.set(rx, ry); o[k].needsUpdate = true; } return o; };
 const groundMat = new THREE.MeshStandardMaterial({ ...texClone(texAsh, 1, 1), vertexColors: true, roughness: .97 });
 /* Steep ground is bare rock: beds of hard and soft stone, split from top to bottom. */
 const strata = s => {
