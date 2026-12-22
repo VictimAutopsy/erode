@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ERODE</title>
-<meta name="claude:search" content="ERODE is a playable third-person survival roguelike in the browser. You steer a hulking, battle-worn brute robot through an ash canyon and a ruined foundry to an extraction spire while wolf-like scrap robots break its legs, arms, ears, optic and memory. There is no health bar and no game over, only worsening hardware and duct-tape repairs. Dark dusk look, cracked-visor HUD. Desktop only, with keyboard and mouse or a game controller.">
+<meta name="claude:search" content="ERODE is a playable single-player extraction shooter in the browser. You are a hulking, battle-worn brute robot exploring a vast ash-covered valley run by a machine hive mind called the Choir. Scavenge rail yards, foundries, observatories and data vaults for real parts, stay quiet, and leave whenever you like by beacon or on foot. There is no health bar and no game over, only worsening hardware. Desktop only, with keyboard and mouse or a game controller.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700&display=swap">
@@ -85,6 +85,20 @@ input[type=range]{width:100%;accent-color:var(--amber)}input[type=checkbox]{widt
 #rstats div{font-size:15px;color:#c3b69e}#rstats b{display:block;font-size:26px;color:var(--bone);line-height:1.1}
 #rhist{font-size:16px;margin:0 0 16px;color:#cbbfa8;padding:0;list-style:none}#rhist li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(234,223,198,.16);padding:4px 0}
 
+.box.big{width:min(980px,100%)}.box h3{margin:6px 0 8px;font-size:19px;color:var(--amber)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:26px}.ln{display:grid;grid-template-columns:128px 1fr 92px;gap:12px;align-items:center;min-height:42px}.ln button{min-height:36px;padding:4px 8px;font-size:16px}.m{height:9px;background:rgba(234,223,198,.14);display:block}.m i{display:block;height:100%}
+.sm{font-size:15px;color:#b9ad96!important;margin:8px 0 12px!important}.wide{display:block;width:100%;text-align:left;margin:0 0 8px}.wide small{display:block;font-weight:400;font-size:15px;opacity:.85}
+.mem{display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;margin-bottom:12px}.mem p{margin:2px 0 14px}.mem b{color:#9fd8ff}
+#place{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(28px,4.6vw,54px);font-weight:400;opacity:0;transition:opacity 1.4s}
+#story{position:absolute;left:50%;bottom:9.5%;transform:translateX(-50%);width:min(680px,60vw);text-align:center;font-size:20px;line-height:1.4;opacity:0;transition:opacity .6s;text-shadow:0 1px 4px #000,0 0 14px #000}
+#story.choir{color:#ff9d86;font-size:23px}
+#marks{position:absolute;inset:0;width:100%;height:100%}
+.atlas{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px;align-items:start}.atlas canvas{width:100%;max-height:74vh;object-fit:contain;display:block}.atlas p{margin:0 0 5px}
+body.home #map,body.home #bars,body.home #cross,body.home #diag{display:none}body.intro #hud{visibility:hidden}
+#fade{position:fixed;inset:0;background:#0d0908;opacity:0;transition:opacity .45s;pointer-events:none;z-index:4}
+#title{position:fixed;inset:0;display:none;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 7vw;cursor:pointer;z-index:3;background:linear-gradient(90deg,rgba(13,9,8,.82),rgba(13,9,8,.35) 48%,rgba(13,9,8,0) 70%)}
+#title.on{display:flex}#title b{font-size:clamp(72px,13vw,190px);line-height:.86;color:var(--amber);letter-spacing:-.02em}#title p{font-size:clamp(18px,1.7vw,24px);max-width:27em;margin:20px 0 30px;line-height:1.45}#title span{font-size:20px}#title i{font-style:normal;color:#b9ad96;font-size:16px;margin-top:8px}
+@media(max-width:860px){.cols,.mem,.atlas{grid-template-columns:1fr}}
 @media(max-height:560px){.box{padding:12px 18px}#slots small{display:none}}
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#17110f;z-index:9;transition:opacity .7s;padding:24px;font-size:18px}
 #boot b{display:block;font-size:clamp(48px,11vw,104px);line-height:1;color:var(--amber)}
@@ -96,6 +110,7 @@ input[type=range]{width:100%;accent-color:var(--amber)}input[type=checkbox]{widt
 <div class="layer" id="glass"><svg id="cracks" aria-hidden="true"></svg></div>
 
 <div class="layer" id="hud">
+  <canvas id="marks"></canvas><div id="place"></div><div id="story"></div>
   <div id="map"><canvas width="340" height="340"></canvas><span id="maptag">UNMAPPED / SIGNAL LOST</span></div>
   <div id="diag">
     <!-- Seen from behind, like the chase camera: the left limb is on the left. -->
@@ -126,22 +141,27 @@ input[type=range]{width:100%;accent-color:var(--amber)}input[type=checkbox]{widt
 
 <div class="panel" id="rig"><div class="box"><h2>Jury-rig</h2><p id="rigsub"></p><div id="slots"></div><div class="row"><button id="rigx">Keep walking</button></div></div></div>
 
-<div class="panel" id="pause"><div class="box"><h2>Standing by</h2><p>The canyon waits. Nothing moves until you do.</p>
-  <div id="keys"><i></i><u>Keyboard</u><u>Controller</u><span>Walk</span><b>WASD</b><b>Left stick</b><span>Look and aim</span><b>Mouse</b><b>Right stick</b><span>Fire</span><b>Left click</b><b>RT</b><span>Strike</span><b>Right click or F</b><b>RB or X</b><span>Lurch clear of an attack</span><b>Space</b><b>A or LB</b><span>Jury-rig with salvage</span><b>R</b><b>Y</b><span>Pause</span><b>Esc or P</b><b>Start</b></div>
+<div class="panel" id="pause"><div class="box" style="width:min(720px,100%)"><h2>Standing by</h2><p>The valley waits. Nothing moves until you do.</p>
+  <div id="keys"><i></i><u>Keyboard</u><u>Controller</u><span>Walk</span><b>WASD</b><b>Left stick</b><span>Look and aim</span><b>Mouse</b><b>Right stick</b><span>Fire</span><b>Left click</b><b>RT</b><span>Strike</span><b>Right click or F</b><b>RB or X</b><span>Run</span><b>Hold Shift</b><b>Click left stick</b><span>Tread softly</span><b>C</b><b>LB</b><span>Lurch clear of an attack</span><b>Space</b><b>A</b><span>Use, search, lift</span><b>Hold E</b><b>Hold X</b><span>Tape a part</span><b>R</b><b>Y</b><span>Drop what you carry</span><b>Z</b><b>B</b><span>Light the beacon home</span><b>B</b><b>D-pad down</b><span>Map and load</span><b>Tab or M</b><b>View</b><span>Grapple</span><b>Q</b><b>LT</b><span>Thermal eye</span><b>T</b><b>D-pad up</b><span>Decoy voice</span><b>X</b><b>D-pad left</b><span>Shoulder cannon</span><b>G</b><b>D-pad right</b><span>Pause</span><b>Esc or P</b><b>Start</b></div>
   <label class="set" for="sSens">Look speed<input id="sSens" type="range" min="0.3" max="2.5" step="0.1"></label>
   <label class="set" for="sVol">Volume<input id="sVol" type="range" min="0" max="1" step="0.05"></label>
   <label class="set" for="sCalm">Less flicker and shake<input id="sCalm" type="checkbox"></label>
-  <div class="row" style="margin-top:12px"><button class="go" id="resume">Resume</button><button id="restart">Abandon this run</button></div></div></div>
+  <div class="row" style="margin-top:12px"><button class="go" id="resume">Resume</button><button id="restart">Leave</button></div></div></div>
 
-<div class="panel" id="report"><div class="box"><h1 id="rtitle"></h1><p id="rsub"></p><div id="rgrid"></div><div id="rstats"></div><b>Previous shells</b><ul id="rhist"></ul><button class="go" id="again">Walk again</button></div></div>
+<div class="panel" id="report"><div class="box"><h1 id="rtitle"></h1><p id="rsub"></p><div id="rgrid"></div><div id="rstats"></div><b>Earlier trips</b><ul id="rhist"></ul><button class="go" id="again">Return to the Hollow</button></div></div>
+
+<div class="panel" id="panel"><div class="box big"><h2 id="pt"></h2><p id="ps"></p><div id="pb"></div><div class="row"><button id="px">Step away</button></div></div></div>
+<div class="panel" id="atlas"><div class="box big"><h2>What you remember of the valley</h2><div class="atlas"><canvas id="atlasC" width="640" height="640"></canvas><div id="atlasL"></div></div><div class="row"><button id="atlasX">Keep walking</button></div></div></div>
+<div id="fade"></div>
+<div id="title"><b>ERODE</b><p>Ninety years ago every machine began to sing the same song. You are the only one who cannot hear it.</p><span>Click, press any key, or press a button on your controller</span><i>Headphones are worth it. Your ears are part of the game.</i></div>
 
 <div id="boot"><div><b>ERODE</b><span id="bootmsg">Cold start…</span></div></div>
 
 <script type="module">
 /* ============================================================================
-   ERODE: single-file vertical slice
-   1 Loader + maths      5 Models (brute, stalker)    9  Player + combat
-   2 SubsystemManager    6 World (canyon, foundry)    10 Stalker AI
-   3 ErosionAudioEngine  7 Particles, debris, trail   11 HUD
-   4 Textures            8 Post-processing            12 Input, run flow, loop
+   ERODE: single-file open-world extraction shooter
+   1 Loader + maths        5a-e Models + animation    10  Machines, Signal, danger director
+   2 SubsystemManager      6 Sky, open world          11  Loot, tools, the Hollow, trips
+   3 Synthesis + audio     7 Particles, 8 post        12  HUD
+   4 Textures              9 Player + combat          13  Input, main loop, boot
    ========================================================================== */
