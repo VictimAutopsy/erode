@@ -2,7 +2,7 @@
 const hud = { hit: 0, callT: 0, callD: 1, tick: 0, seen: [], key: new Set() };
 const JUNK = '?#_0x8F%/█▒';
 /* Memory damage eats characters. Stable for a quarter second so it reads as corruption, not noise. */
-function scr(s, k = 1) { const m = subs.sev('memory') * k; if (m < .12) return s; const q = Math.floor(G.t * 4); let o = ''; for (let i = 0; i < s.length; i++) o += s[i] !== ' ' && hash(i * 7 + s.length * 31, q + i) < m * .62 ? JUNK[Math.floor(hash(i, q * 3) * JUNK.length)] : s[i]; return o; }
+function scr(s, k = 1) { const m = Math.max(0, subs.sev('memory') - .25) * k; if (m < .04) return s; const q = Math.floor(G.t * 4); let o = ''; for (let i = 0; i < s.length; i++) o += s[i] !== ' ' && hash(i * 7 + s.length * 31, q + i) < m * .6 ? JUNK[Math.floor(hash(i, q * 3) * JUNK.length)] : s[i]; return o; }
 function say(a, b = '', t = 2, c = 'var(--crit)') { const e = $('call'); e.textContent = scr(a, .8); e.style.color = c; if (b) { const s = document.createElement('small'); s.textContent = scr(b, .8); e.append(s); } hud.callT = hud.callD = t; }
 const silEls = {}; document.querySelectorAll('#sil [data-s]').forEach(e => silEls[e.dataset.s] = e);
 const TAGS = { leg_l: [-2, 178], leg_r: [92, 178], arm_l: [-14, 98], arm_r: [114, 98], optic: [48, 2], memory: [47, 72], ear_l: [8, 24], ear_r: [84, 24] };
