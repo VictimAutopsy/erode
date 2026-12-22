@@ -8,62 +8,32 @@ function act(a) { // one list of verbs for both devices
   if (G.mode !== 'play') return; if (a === 'strike') return P.held ? struggle() : melee(); if (a === 'dash') return dash(); if (G.place === 'hollow') return; if (a === 'rig') openRig(); if (a === 'grapple') grapple(); if (a === 'thermal') thermal(); if (a === 'decoy') decoy(); if (a === 'cannon') cannon(); if (a === 'beacon') beacon(); if (a === 'drop') dropBig(); if (a === 'map') atlas();
 }
 const BIND = { Space: 'dash', KeyF: 'strike', KeyR: 'rig', KeyQ: 'grapple', KeyT: 'thermal', KeyX: 'decoy', KeyG: 'cannon', KeyB: 'beacon', KeyZ: 'drop', KeyM: 'map', Tab: 'map' };
+const ARROW = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 function back() { if (G.mode === 'rig') { closeRig(); lock(); } else if (G.mode === 'panel') closePanel(); else if (G.mode === 'atlas') closeAtlas(); else if (G.mode === 'pause') resume(); }
 addEventListener('keydown', e => {
+  if (G.mode === 'padset') { if (e.code === 'Tab') return; if (padsetKey(e.code, !e.repeat) || padT.i >= 0) e.preventDefault(); if (padT.i < 0 && !e.repeat) { if (padT.i < 0 && ARROW[e.code]) { e.preventDefault(); menuMove(...ARROW[e.code]); } else if (e.code === 'Escape' && !vp.on) closePadset(); } return; }
+  if (vp.key[e.code] !== undefined && G.mode !== 'title') { e.preventDefault(); vp.st[vp.key[e.code]] = true; gesture(); return; }
   if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && G.mode === 'play' || e.code === 'Tab' && ['play', 'atlas'].includes(G.mode)) e.preventDefault(); if (e.repeat) return; if (G.mode === 'title') { if (!e.metaKey && !e.ctrlKey && !e.altKey) { gesture(); begin(); } return; } gesture(); keys[e.code] = true; poll();
+  if (ARROW[e.code] && G.mode !== 'play') { e.preventDefault(); menuMove(...ARROW[e.code]); return; }
   if (G.mode === 'rig') { const n = +e.key; if (n >= 1 && n <= 8) chooseRig(IDS[n - 1]); if (e.code === 'KeyR' || e.code === 'Escape') back(); return; }
   if (G.mode === 'atlas') { if (['Escape', 'KeyM', 'Tab'].includes(e.code)) back(); return; } if (G.mode === 'panel') { if (e.code === 'Escape') back(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') return G.mode === 'pause' ? resume() : pause(); if (G.mode !== 'play') return; if (e.code === 'KeyE') { if (!struggle()) input.use = true; } if (e.code === 'KeyC') { P.quiet = !P.quiet; quietSay(); } if (BIND[e.code]) act(BIND[e.code]);
 });
 const quietSay = () => { if (hud.callT <= 0) say(P.quiet ? 'TREADING SOFTLY' : 'WALKING', '', .8, 'var(--bone)'); };
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') input.use = false; poll(); });
-function lock() { if (device === 'pad' || !el.requestPointerLock) return; try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* sandboxed: free mouse look still works */ } }
+addEventListener('keyup', e => { if (vp.key[e.code] !== undefined) vp.st[vp.key[e.code]] = false; if (G.mode === 'padset') { padsetKey(e.code, false); return; } if (vp.key[e.code] !== undefined) return; keys[e.code] = false; if (e.code === 'KeyE') input.use = false; poll(); });
+function lock() { if (device === 'pad' && !vp.on || !el.requestPointerLock) return; try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* sandboxed: free mouse look still works */ } }
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === el; lockT = performance.now(); if (was && !locked && G.mode === 'play' && !padUnlock) pause(); padUnlock = false; });
 el.addEventListener('contextmenu', e => e.preventDefault());
-el.addEventListener('pointerdown', e => { gesture(); setDevice('keys'); if (G.mode === 'title') return begin(); if (G.mode !== 'play') return; if (!locked) lock(); if (e.button === 0) input.fire = true; if (e.button === 2) act('strike'); });
-$('title').addEventListener('pointerdown', e => { e.preventDefault(); setDevice('keys'); begin(); });
+el.addEventListener('pointerdown', e => { gesture(); if (vp.key['M' + e.button] !== undefined && G.mode === 'play') { if (!locked) lock(); vp.st[vp.key['M' + e.button]] = true; return; } if (performance.now() - pad.at > 2500) setDevice('keys'); if (G.mode === 'title') return begin(); if (G.mode !== 'play') return; if (!locked) lock(); if (e.button === 0) input.fire = true; if (e.button === 2) act('strike'); });
+$('title').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); setDevice('keys'); begin(); });
 function turn(dx, dy, k) { if (G.mode !== 'play') return; cam.yaw -= dx * k * settings.sens; cam.pitch = clamp(cam.pitch + dy * k * settings.sens, -.5, .75); }
 let lockT = 0, mvN = 0; // browsers report one bogus jump as the mouse locks, and now and then a spike
-addEventListener('pointermove', e => { const mv = Math.hypot(e.movementX, e.movementY), jump = performance.now() - lockT < 120 && mv > 40 || mv > 140 && mv > mvN * 6 + 60; mvN = mv; if (jump) return; if (device === 'pad') { if (Math.hypot(e.movementX, e.movementY) < 4) return; setDevice('keys'); } hud.mx = e.clientX / innerWidth; if (G.started && (locked || G.mode === 'play')) turn(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0024); });
-addEventListener('pointerup', e => { if (e.button === 0) input.fire = false; });
-/* Controller (standard mapping): sticks walk and look, RT fires, RB/X strike, A/LB lurch, Y rigs, Start pauses. */
-let device = 'keys'; const pad = { prev: [], x: 0, y: 0, lx: 0, ly: 0, rep: 0, seen: false, gp: null };
-const HINT = { keys: { hollow: '<b>WASD</b> walk, <b>mouse</b> look, <b>E</b> use what you stand by', world: '<b>Left click</b> fire, <b>right click</b> strike, <b>Shift</b> run, <b>C</b> tread softly, <b>Space</b> lurch, <b>R</b> repair, <b>B</b> beacon home, <b>Tab</b> map' }, pad: { hollow: '<b>Left stick</b> walk, <b>right stick</b> look, <b>X</b> use what you stand by', world: '<b>RT</b> fire, <b>RB</b> strike, <b>L3</b> run, <b>LB</b> tread softly, <b>A</b> lurch, <b>Y</b> repair, <b>D-pad down</b> beacon home, <b>View</b> map' } };
-function hint(t = 12) { $('hint').innerHTML = HINT[device][G.place]; $('hint').style.opacity = 1; G.hintT = t; }
-function setDevice(d) { if (device === d) return; device = d; if (G.hintT > 0) $('hint').innerHTML = HINT[d][G.place]; document.body.classList.toggle('pad', d === 'pad'); if (d === 'pad') { hud.mx = undefined; if (document.pointerLockElement) { padUnlock = true; document.exitPointerLock(); } } }
-let padUnlock = false;
-const zone = (x, y, d = .16) => { const l = Math.hypot(x, y); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.95 - d)) / l; return [x * k, y * k]; };
-function rumble(strong, weak, ms) { if (device !== 'pad' || !pad.gp || settings.calm) return; const v = pad.gp.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {}); }
-function readPad(dt) {
-  let list = []; try { list = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch (e) { return; } const g = list.find(p => p && p.connected && p.mapping === 'standard') || list.find(p => p && p.connected);
-  if (!g) { if (pad.seen) { pad.seen = false; pad.gp = null; pad.x = pad.y = 0; if (device === 'pad') { input.fire = false; input.x = input.y = 0; pause(); } } return; } pad.gp = g; pad.seen = true;
-  const down = i => !!g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .4), hit = i => down(i) && !pad.prev[i], [mx, my] = zone(g.axes[0] || 0, g.axes[1] || 0), [rx, ry] = zone(g.axes[2] || 0, g.axes[3] || 0);
-  if (g.buttons.some((b, i) => down(i)) || mx || my || rx || ry) { setDevice('pad'); if (!G.started) gesture(); }
-  if (device === 'pad') {
-    if (g.buttons.some((b, i) => hit(i))) gesture();
-    if (G.mode === 'title') { if (g.buttons.some((b, i) => hit(i))) begin(); }
-    else if (G.mode === 'play') {
-      input.x = mx; input.y = -my; const c = v => v * Math.abs(v) ** .7, near = padFocus(); cam.yaw -= c(rx) * dt * 3.3 * settings.sens * near; cam.pitch = clamp(cam.pitch + c(ry) * dt * 2.1 * settings.sens * near, -.5, .75); input.fire = down(7);
-      if (hit(5)) act('strike'); if (hit(2)) { if (!struggle()) { if (near) input.use = true; else act('strike'); } } if (!down(2)) input.use = false; if (hit(0)) act('dash'); if (hit(4)) { P.quiet = !P.quiet; quietSay(); } if (hit(10)) { input.run = !P.sprint; P.sprint = false; } if (!mx && !my) input.run = false; for (const [b, a] of [[1, 'drop'], [3, 'rig'], [6, 'grapple'], [8, 'map'], [12, 'thermal'], [13, 'beacon'], [14, 'decoy'], [15, 'cannon']]) if (hit(b)) { act(a); if (G.mode !== 'play') break; } if (hit(9) && G.mode === 'play') pause();
-    } else padMenu(dt, hit, down, mx, my);
-  } pad.prev = g.buttons.map((b, i) => down(i));
-}
-/* Sticks are coarser than a mouse: slow the view over a target and ease onto it while firing. */
-function padTarget() { let best = null, s = .3; for (const e of stalkers) { if (e.dead || (e.state === 'prowl' && Math.hypot(e.x - P.x, e.z - P.z) > 24)) continue; const c = e.center(0), dx = c.x - camera.position.x, dz = c.z - camera.position.z, d = Math.hypot(dx, dz); if (d > 34) continue; const y = angDiff(cam.yaw, Math.atan2(-dx, -dz)); if (Math.abs(y) + d * .003 < s) { s = Math.abs(y) + d * .003; best = { y, p: Math.atan2(camera.position.y - c.y, d) - cam.pitch }; } } return best; }
-const padFocus = () => { const t = padTarget(); return t && Math.hypot(t.y, t.p) < .13 ? .55 : 1; };
-function assist(dt) { if (device !== 'pad' || !input.fire) return; const t = padTarget(); if (t) { cam.yaw += t.y * Math.min(1, dt * 3.2); cam.pitch += t.p * Math.min(1, dt * 3.2); } }
-function padMenu(dt, hit, down, mx, my) { // D-pad or stick moves focus, A chooses, B backs out
-  const panel = document.querySelector('.panel.on'); if (!panel) return; const items = [...panel.querySelectorAll('button:not(:disabled),input')]; if (!items.length) return; let cur = document.activeElement; if (!items.includes(cur)) { cur = items.find(e => e.classList.contains('go')) || items[0]; cur.focus(); }
-  const dx = (down(15) || mx > .6 ? 1 : 0) - (down(14) || mx < -.6 ? 1 : 0), dy = (down(13) || my > .6 ? 1 : 0) - (down(12) || my < -.6 ? 1 : 0); pad.rep -= dt; if (!dx && !dy) pad.rep = 0;
-  if ((dx || dy) && pad.rep <= 0) { pad.rep = .2; if (dx && cur.type === 'range') { cur.value = +cur.value + dx * (+cur.step || .1); cur.dispatchEvent(new Event('input')); } else { const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9; for (const e of items) { if (e === cur) continue; const b = e.getBoundingClientRect(), x = b.left + b.width / 2 - ax, y = b.top + b.height / 2 - ay, f = x * dx + y * dy, o = Math.abs(x * dy) + Math.abs(y * dx); if (f < 6 || (dx && o > 20)) continue; if (f + o * .6 < bs) { bs = f + o * .6; best = e; } } if (best) { audio.ui(); best.focus(); best.scrollIntoView({ block: 'nearest' }); } } }
-  if (hit(0)) { audio.ui('uiOk'); cur.click(); } else if (hit(1) || (hit(3) && G.mode === 'rig') || (hit(8) && G.mode === 'atlas') || (hit(9) && G.mode === 'pause')) back();
-}
-/* Without pointer lock, the mouse stops at the window edge, so the edge keeps turning. */
-function edgeTurn(dt) { if (device === 'pad' || locked || !G.started || hud.mx === undefined) return; if (hud.mx > .94) cam.yaw -= dt * 1.7; else if (hud.mx < .06) cam.yaw += dt * 1.7; }
-
+addEventListener('pointermove', e => { const mv = Math.hypot(e.movementX, e.movementY), jump = performance.now() - lockT < 120 && mv > 40 || mv > 140 && mv > mvN * 6 + 60; mvN = mv; if (G.mode === 'padset') { padT.move += Math.hypot(e.movementX, e.movementY); return; } if (jump) return; if (device === 'pad' && !vp.on && performance.now() - pad.at > 2500) { if (Math.hypot(e.movementX, e.movementY) < 4) return; setDevice('keys'); } hud.mx = e.clientX / innerWidth; if (G.started && (locked || G.mode === 'play')) turn(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0024); });
+addEventListener('pointerup', e => { const c = 'M' + e.button; if (vp.key[c] !== undefined) vp.st[vp.key[c]] = false; padsetKey(c, false); if (e.button === 0) input.fire = false; });
+addEventListener('pointerdown', e => { if (G.mode === 'padset' && !e.target.closest('button,input,select') && e.pointerType === 'mouse') { padsetKey('M' + e.button, true); e.preventDefault(); } });
 const show = (id, on) => $(id).classList.toggle('on', on);
 const freeMouse = () => { if (document.pointerLockElement) document.exitPointerLock(); input.fire = false; };
-function pause() { if (G.mode !== 'play') return; G.mode = 'pause'; $('restart').textContent = G.place === 'world' ? 'Leave now, empty-handed' : 'Erase everything and start over'; delete $('restart').dataset.sure; show('pause', true); $('resume').focus(); freeMouse(); audio.mute(true); }
+function pause() { if (G.mode !== 'play') return; G.mode = 'pause'; $('restart').textContent = G.place === 'world' ? 'Leave now, empty-handed' : 'Erase everything and start over'; delete $('restart').dataset.sure; show('pause', true); relabel(); $('resume').focus(); freeMouse(); audio.mute(true); }
 function resume() { if (G.mode !== 'pause') return; G.mode = 'play'; show('pause', false); audio.start(); audio.mute(false); lock(); last = performance.now(); }
 const bestItem = id => P.bag[SYS[id].want] ? SYS[id].want : ['tape', 'coil', 'sensor'].find(k => P.bag[k] > 0), rigTime = () => 1.5 + 2.1 * subs.sev('arm_l') + 1.3 * subs.sev('arm_r');
 function openRig() {
@@ -75,8 +45,8 @@ function chooseRig(id) { if (G.mode !== 'rig' || subs.eff(id) >= 97) return; con
 $('rigx').onclick = () => { closeRig(); lock(); }; $('resume').onclick = resume; $('restart').onclick = () => { const b = $('restart'), world = G.place === 'world'; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = world ? 'Sure? Everything you carry stays here' : 'Sure? This cannot be undone'; return; } show('pause', false); audio.mute(false); G.mode = 'play'; if (world) { IDS.forEach(id => S.base[id] = subs.s[id].base); fade(() => { toHollow(); hint(6); }); } else { store.set('save', {}); store.set('trips', []); for (const k in S) delete S[k]; Object.assign(S, FRESH()); fade(() => { toHollow(true); hint(); }); } lock(); };
 $('again').onclick = () => { show('report', false); audio.start(); fade(() => { toHollow(); hint(6); }); lock(); };
 document.addEventListener('mouseover', e => { if (e.target.closest && e.target.closest('.panel button:not(:disabled)') && e.target.closest('button') !== hud.hov) { hud.hov = e.target.closest('button'); audio.ui(); } });
-for (const [id, k] of [['sSens', 'sens'], ['sVol', 'vol']]) { $(id).value = settings[k]; $(id).oninput = e => { settings[k] = +e.target.value; store.set('settings', settings); }; } $('sCalm').checked = settings.calm; $('sCalm').onchange = e => { settings.calm = e.target.checked; store.set('settings', settings); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; poll(); input.fire = false; });
+for (const [id, k] of [['sSens', 'sens'], ['sVol', 'vol']]) { $(id).value = settings[k]; $(id).oninput = e => { settings[k] = +e.target.value; store.set('settings', settings); }; } $('sPrompts').onclick = () => { const o = ['auto', 'pad', 'keys']; settings.prompts = o[(o.indexOf(settings.prompts) + 1) % 3]; store.set('settings', settings); relabel(); }; relabel(); $('sPad').onclick = openPadset; $('tPad').onclick = openPadset; $('psX').onclick = () => { if (padT.i >= 0) { padT.i = -1; padT.last = ''; drawPadset(); } else closePadset(); }; $('psGo').onclick = () => { padT.release = false; if (padT.i >= 0) return teach(padT.i + 1); padT.map = {}; padT.keys = {}; padT.id = ''; $('psNote').textContent = ''; teach(0); }; $('psR').onclick = () => { settings.pads = {}; useKeypad(null); padT.last = 'Forgotten. Back to the usual layout.'; pad.kind = ''; store.set('settings', settings); drawPadset(); $('psGo').focus(); }; $('sCalm').checked = settings.calm; $('sCalm').onchange = e => { settings.calm = e.target.checked; store.set('settings', settings); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; vp.st = {}; input.x = input.y = 0; input.run = false; input.fire = false; });
 addEventListener('resize', () => { resize(); buildCracks(); });
 
 const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
