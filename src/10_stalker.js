@@ -60,7 +60,7 @@ class Stalker {
   }
 }
 /* Broken machines fall over, twitch, and stay where they fell for a while. */
-function dropCorpse(c) { c.rig.root.visible = false; c.rig.root.rotation.set(0, 0, 0); freeRigs.push(c.rig); const i = corpses.indexOf(c); if (i >= 0) corpses.splice(i, 1); }
+function dropCorpse(c) { c.rig.B.pelvis.visible = true; c.rig.B.chest.children.forEach(o => o.visible = true); c.rig.root.visible = false; c.rig.root.rotation.set(0, 0, 0); freeRigs.push(c.rig); const i = corpses.indexOf(c); if (i >= 0) corpses.splice(i, 1); }
 function stepCorpses(dt) {
   for (const c of [...corpses]) { c.t += dt; if (c.t > 26) { dropCorpse(c); continue; } if (c.t > 3 && c.t < 25 && c.set) { if (Math.random() < dt * .8 && c.t < 12) spark(c.x, c.y + .5, c.z, 5, 2, 2); if (Math.random() < dt * 3) puff(c.x, c.y + .5, c.z, .04); continue; }
     const { root, B, visorMat } = c.rig, k = ss(0, .55, c.t), e = 1 - Math.exp(-c.t * 5) * Math.cos(c.t * 16) * (1 - k * .3), tw = Math.exp(-c.t * 1.3) * (Math.random() < .3 ? mr(-1, 1) : 0) * .2; c.vx = damp(c.vx, 0, 4, dt); c.vz = damp(c.vz, 0, 4, dt); collide(Object.assign(c, { x: c.x + c.vx * dt, z: c.z + c.vz * dt }), .6); c.y = damp(c.y, groundY(c.x, c.z), 14, dt); c.h = Math.max(0, c.h - dt * 5); root.position.set(c.x, c.y + c.h - (c.t > 24 ? (c.t - 24) * .4 : 0), c.z); root.rotation.set(0, c.yaw, 0); B.chest.position.y = lerp(1, .36, k); B.chest.rotation.set(.12 * k, 0, c.side * 1.25 * k * e); B.pelvis.rotation.set(.1 + tw, c.side * .3 * k, c.side * .15 * k); B.neck.rotation.set(.3 * k + tw * 2, c.side * .5 * k, 0); B.head.rotation.set(.2 * k, tw, c.side * .3 * k); B.jaw.rotation.x = lerp(.6, .35, k);

@@ -1,0 +1,29 @@
+/* ---------- 12e. Finishers: a machine that cannot defend itself can be taken apart by hand. You drink its charge. It leaves nothing else. ---------- */
+function tearTarget() {
+  if (P.held || P.zip || P.rig || P.tear || P.ride || G.place !== 'world' || G.mode !== 'play' || P.hand || Math.min(subs.eff('arm_l'), subs.eff('arm_r')) < 15) return null; let b = null, bd = 4.2; const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+  for (const e of stalkers) { if (e.dead || Math.abs(e.y - P.y) > 1.8) continue; let x = e.x, z = e.z, r = 3.7; if (e instanceof Stalker) { if (e.state !== 'stagger' && e.state !== 'sleep') continue; } else if (e instanceof Bellwether) { if (e.state !== 'stun' || e.t < .5) continue; x -= Math.sin(e.yaw) * 1.9; z -= Math.cos(e.yaw) * 1.9; r = 4.2; } else continue; const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d < r && d < bd && (d < 1.2 || (dx * fx + dz * fz) / d > .25)) { b = e; bd = d; } } return b;
+}
+function startTear() {
+  const e = tearTarget(); if (!e) return false; const ram = e instanceof Bellwether, quiet = e.state === 'sleep'; P.tear = { e, t: 0, ram, quiet, done: false, x0: e.x, z0: e.z, y0: e.y, yaw0: e.yaw }; P.combo = 0; P.aimHold = 0; P.meleeT = ram ? 1.8 : 1.9; P.inv = Math.max(P.inv, 2.1); P.vx = P.vz = 0;
+  if (ram) { P.face = e.yaw; e.t = Math.max(e.t, 2.4); } else { P.face = Math.atan2(e.x - P.x, e.z - P.z); e.go('torn', 3); } P.faceT = 1.9; anim.play(ram ? 'wrench' : 'tear'); audio.play('servo', { gain: .3, rate: .6 }); audio.play('strain', { gain: quiet ? .3 : .55, delay: .3 }); return true;
+}
+function stepTear(dt) {
+  const T = P.tear; if (!T) return; const e = T.e, p = T.t; T.t += dt; const t = T.t, hitAt = T.ram ? .84 : 1.07; if (e.dead && !T.done) { P.tear = null; anim.stop(); return; }
+  if (T.ram) {
+    if (!T.done) { const x = e.x - Math.sin(e.yaw) * 3.15, z = e.z - Math.cos(e.yaw) * 3.15; P.x = damp(P.x, x, 14, dt); P.z = damp(P.z, z, 14, dt); P.yaw += angDiff(P.yaw, e.yaw) * Math.min(1, dt * 14); if (t > .2) { const m = e.rig.pelvis.matrixWorld.elements; if (Math.random() < dt * 50) spark(m[12] - m[8] * .8, m[13], m[14] - m[10] * .8, 3, 3, 3); cam.shake = Math.max(cam.shake, .25); e.pit.kick(mr(-.4, .4)); rumble(.3, .5, 40); } }
+    if (!T.done && t > hitAt) { T.done = true; const m = e.rig.pelvis.matrixWorld.elements, x = m[12] - m[8] * .9, y = m[13], z = m[14] - m[10] * .9, s = Math.sin(e.yaw), c = Math.cos(e.yaw); audio.play('rip', { gain: .9, wet: .3 }); audio.play('boom', { x, z, reach: 90, gain: .5, rate: 1.5 }); for (let i = 0; i < 60; i++) sparks.spawn(x, y, z, -s * mr(2, 11) + mr(-3, 3), mr(0, 6), -c * mr(2, 11) + mr(-3, 3), 9, 2.8, .4, .06, mr(.015, .045), mr(.4, 1.1), 0, 8); for (let i = 0; i < 7; i++) chunk(x, y, z, mr(.08, .2), -s * mr(3, 8), mr(2, 6), -c * mr(3, 8), 0x5f5049); G.stop = .13; cam.shake = 1.1; rumble(1, .8, 260); P.core = 100; e.damage(150, s, c, x, y, z, true, true); say('FURNACE TORN OPEN', 'Core full', 1.6, 'var(--amber)'); made(40); }
+  } else {
+    if (!T.done) {
+      const s = Math.sin(P.yaw), c = Math.cos(P.yaw), lift = ss(.36, .78, t), grab = ss(.05, .3, t), hz = lerp(1.5, 1, lift), hy = lerp(0, 2.45, lift), X = P.x + s * hz, Z = P.z + c * hz, side = P.yaw + X90; e.x = lerp(T.x0, X, grab); e.z = lerp(T.z0, Z, grab); e.yaw = T.yaw0 + angDiff(T.yaw0, side) * grab; e.lift = hy; e.gy = e.y = P.y; e.vx = e.vz = 0; e.air = damp(e.air, lift, 12, dt); e.crouch = damp(e.crouch, .1, 6, dt); e.flare = 1.4; if (lift > .2) { e.roll.kick(mr(-26, 26) * dt * 6); e.pit.kick(mr(-26, 26) * dt * 6); e.neckY.kick(mr(-60, 60) * dt * 6); } e.pose(dt, 1, side); if (p < .36 && t >= .36) { audio.play('yelp', { x: e.x, z: e.z, gain: T.quiet ? .25 : .7 }); audio.play('tape', { gain: .4, rate: .5 }); } if (t > .8) { cam.shake = Math.max(cam.shake, .3); rumble(.4, .6, 40); if (Math.random() < dt * 60) spark(X, P.y + 3.4, Z, 3, 3, 2); }
+      if (t > hitAt) {
+        T.done = true; const y = P.y + 3.4, lx = Math.cos(P.yaw), lz = -Math.sin(P.yaw); e.dead = true; G.kills++; e.rig.root.updateMatrixWorld(true); const A = e.rig, B = cast2(A); A.B.pelvis.visible = false; B.B.chest.children.forEach(o => o.visible = o === B.B.pelvis);
+        for (const [rig, k] of [[A, 1], [B, -1]]) corpses.push({ rig, x: X + lx * k * .5, y: e.y, z: Z + lz * k * .5, yaw: side + (k > 0 ? .3 : -.4), vx: lx * k * 7, vz: lz * k * 7, side: k, t: 0, h: 2.1, sc: e.sc }); while (corpses.length > 7) dropCorpse(corpses[0]);
+        for (let i = 0; i < 16; i++) chunk(X, y, Z, mr(.05, .2) * e.sc, lx * mr(-7, 7), mr(1, 7), lz * mr(-7, 7), pick([0x8a5a40, 0x5f5049, 0xa58344, 0x777069])); for (let i = 0; i < 70; i++) { const k = Math.random() < .5 ? 1 : -1; sparks.spawn(X, y, Z, lx * k * mr(2, 10) + mr(-1, 1), mr(-1, 6), lz * k * mr(2, 10) + mr(-1, 1), 8, 3, .6, .06, mr(.012, .03), mr(.3, 1), 0, 10); } for (let i = 0; i < 6; i++) smoke.spawn(X + mr(-.4, .4), y, Z + mr(-.4, .4), mr(-1, 1), mr(-1.5, .5), mr(-1, 1), .03, .026, .022, .7, .12, mr(.8, 1.6), .7, 2);
+        audio.play('rip', { gain: T.quiet ? .6 : .95, wet: .3 }); audio.wreck(X, Z); G.stop = .13; cam.shake = 1; rumble(1, .8, 240); P.core = Math.min(100, P.core + (e.alpha ? 80 : 45)); hud.hit = .16; say('TORN IN TWO', 'You drink its charge', 1.4, 'var(--amber)'); made(T.quiet ? 13 : 34);
+      }
+    }
+  }
+  if (t > (T.ram ? 1.6 : 1.75)) P.tear = null;
+}
+/* The second half needs a body of its own, posed the same way at the moment it comes apart. */
+function cast2(A) { const r = freeRigs.pop() || cast('Stalker'), a = [], b = []; A.root.traverse(o => a.push(o)); r.root.traverse(o => b.push(o)); a.forEach((o, i) => { if (b[i]) { b[i].position.copy(o.position); b[i].quaternion.copy(o.quaternion); b[i].scale.copy(o.scale); b[i].visible = o.visible; } }); scene.add(r.root); r.root.visible = true; return r; }
