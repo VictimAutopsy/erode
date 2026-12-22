@@ -2,7 +2,7 @@
 const PART = { leg: { n: 'Leg assembly', kg: 30 }, arm: { n: 'Arm assembly', kg: 26 }, ear: { n: 'Audio receiver', kg: 12 }, optic: { n: 'Optic core', kg: 12 }, memory: { n: 'Memory bank', kg: 14 } };
 const partOf = id => id.startsWith('leg') ? 'leg' : id.startsWith('arm') ? 'arm' : id.startsWith('ear') ? 'ear' : id;
 const TOOL = {
-  grapple: { n: 'Grapple arm', kg: 16, key: 'Q', pad: 'LT', d: 'Fires a hook. It hauls you up to 38 m, even onto a mesa, or drags a stalker to your feet.' },
+  grapple: { n: 'Grapple arm', kg: 16, key: 'Q', pad: 'LB', d: 'Fires a hook. It hauls you up to 38 m, even onto a mesa, or drags a stalker to your feet.' },
   thermal: { n: 'Thermal eye', kg: 10, key: 'T', pad: 'D-pad up', d: 'Shows loot and machines through walls and ash for 7 seconds.' },
   decoy: { n: 'Decoy voice', kg: 10, key: 'X', pad: 'D-pad left', d: 'Throws a speaker that calls every machine nearby to the wrong place.' },
   cannon: { n: 'Shoulder cannon', kg: 26, key: 'G', pad: 'D-pad right', d: 'One enormous shell. The whole valley will hear it.' },
@@ -238,7 +238,7 @@ function setLamps() { if (G.place === 'hollow') [[0, 4, -15.6, 0xff9a3c, 130, 24
 function deploy(k) {
   fade(() => { clearRun(); G.place = 'world'; G.mode = 'play'; document.body.classList.remove('home'); const d = DROPS[k]; G.region = k; G.seed = Math.random() * 1e9 | 0; rnd = mulberry(G.seed); S.runs++; if (S.power > 0) S.power--; else { S.sleepers = Math.max(1, S.sleepers - 1); } for (const [i, n] of [['tape', 4], ['coil', 2], ['sensor', 2]]) { const t = Math.min(n, S.stash[i]); P.bag[i] = t; S.stash[i] -= t; } save();
     P.x = d.x; P.z = d.z; P.y = groundY(d.x, d.z); cam.yaw = Math.atan2(d.x, d.z); P.yaw = cam.yaw + Math.PI; cam.pitch = .12; G.threat = d.start; hud.seen = []; hud.key.clear(); syncBloom(); bloomed = S.wardens.length; chunkQ = []; stream.i = null; stream(true); holdGun(S.gun); fitTools(golem, S.on); scatterLoot(); if (S.odd) { const t = S.odd; S.odd = null; carry({ k: 'odd', t }); } if (S.echo && !pools.Echo.length) new Echo(0, 0).recycle(); spawnGiants(); setLamps(); stepDoors(0); hint(14); lock();
-    say(d.n.toUpperCase(), S.runs === 1 ? 'Find what you can carry. Leave whenever you like.' : 'Everything you need is out here somewhere.', 5, 'var(--amber)'); if (S.runs === 1) tell(['Your body rings like a bell when it is whole. Broken things are quiet. Quiet things live.', padPrompts() ? lab('LB walks softly. Click the left stick to run. D-pad down lights the beacon that takes you home.') : 'C walks softly. Shift runs. B lights the beacon that takes you home.', 'Or walk out through the storm at the edge of the valley. Nothing hears you go that way.']); });
+    say(d.n.toUpperCase(), S.runs === 1 ? 'Find what you can carry. Leave whenever you like.' : 'Everything you need is out here somewhere.', 5, 'var(--amber)'); if (S.runs === 1) tell(['Your body rings like a bell when it is whole. Broken things are quiet. Quiet things live.', padPrompts() ? lab('Click the right stick to walk softly, the left stick to run. D-pad down lights the beacon that takes you home.') : 'C walks softly. Shift runs. B lights the beacon that takes you home.', 'Or walk out through the storm at the edge of the valley. Nothing hears you go that way.']); });
 }
 function scatterLoot() {
   const left = SHARDS.map((_, i) => i).filter(i => !S.shards.includes(i)); const owned = t => S.tools.includes(t) || S.guns.includes(t) || (S.echo && (S.echo.tools.includes(t) || S.echo.guns.includes(t)));
