@@ -15,7 +15,7 @@ function applyDamageLook(shed) { // 3D model follows the subsystem state
 function hurtPlayer(kind, fx, fz, dmg) {
   if (P.inv > 0 || G.mode !== 'play' || P.held) return false; const dx = fx - P.x, dz = fz - P.z, l = Math.hypot(dx, dz) || 1, c = Math.cos(P.yaw), sn = Math.sin(P.yaw), lx = (dx * c - dz * sn) / l, lz = (dx * sn + dz * c) / l; if (has('plate') && G.t > (P.plateT || 0)) { P.plateT = G.t + 25; P.inv = 1; P.vx -= dx / l * 6; P.vz -= dz / l * 6; anim.flinch(-lx, -lz, .5); cam.shake = .8; G.stop = .08; audio.play('anvil', { gain: .8, wet: .5 }); spark(P.x + dx / l, P.y + 2, P.z + dz / l, 50, 6, 5); say('THE PLATE TAKES IT', 'Twenty-five seconds until it can again.', 1.8, 'var(--amber)'); rumble(1, .4, 160); return true; } const side = lx > 0 ? 'l' : 'r', front = lz > -.1;
   const id = subs.route(kind, side, front); P.inv = 1.15; G.hits++; P.vx -= dx / l * 9; P.vz -= dz / l * 9; anim.flinch(-lx, -lz, dmg / 30); cam.shake = 1; post.u.flash.value = 1; G.stop = .07; P.core = Math.max(8, P.core - 14); spark(P.x, P.y + (kind === 'legs' ? .7 : kind === 'arms' ? 1.8 : 2.7), P.z, 40, 5, 5); dust(P.x, P.y, P.z, 4);
-  if (P.rig) { P.rig = null; anim.stop('tape'); closeRig(); say('REPAIR INTERRUPTED', '', 1.2); } if (id) subs.hit(id, dmg); else say('NOTHING LEFT TO BREAK', 'Keep moving.', 2); audio.hurt(id); rumble(1, .7, 260); return true;
+  if (P.rig) { P.rig = null; anim.stop('tape'); closeRig(); say('REPAIR INTERRUPTED', '', 1.2); } if (id) subs.hit(id, dmg * bite()); else say('NOTHING LEFT TO BREAK', 'Keep moving.', 2); audio.hurt(id); rumble(1, .7, 260); return true;
 }
 subs.on((type, id, d) => {
   applyDamageLook(type === 'hit'); audio.erode();
