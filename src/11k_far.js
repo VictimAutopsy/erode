@@ -41,7 +41,7 @@ function stepBore(dt, d) {
   if (inn && P.y < B.s.y - 6) { if (!G.toldBore) { G.toldBore = true; say('EVERY SOUND CARRIES TWICE AS FAR', 'Move when the hammer falls. The road down is the only road up.', 4.6, '#ffcf9a'); } if ((B.dr = (B.dr || 0) - dt) < 0) { B.dr = mr(.8, 3.5); const a = mr(TAU); audio.play('drip', { x: P.x + Math.cos(a) * 14, z: P.z + Math.sin(a) * 14, reach: 40, gain: .3, wet: 1 }); } }
 }
 farStep.push({ s: BORE.s, f: stepBore });
-function farThings() { boneThings(); lockThings(); rowThings(); boreThings(); arrayThings(); G.toldArr = false; }
+function farThings() { G.heartUsed = false; boneThings(); lockThings(); rowThings(); boreThings(); arrayThings(); G.toldArr = false; }
 function stepFar(dt) {
   stepMoon(dt); stepSquall(dt); FARG.cull -= dt; for (const e of farStep) { const d = Math.hypot(P.x - e.s.x, P.z - e.s.z); if (FARG.cull < 0 && e.s.grp) e.s.grp.visible = d < 520; if (d < e.s.r + 150) e.f(dt, d); } if (FARG.cull < 0) FARG.cull = .5; BORE.k = damp(BORE.k, pitIn(P.x, P.z) ? clamp((BORE.s.y - P.y - 2) / 17) : 0, 2.4, dt); audio.pit(BORE.k); if (BORE.k < .01 && Math.hypot(P.x - BORE.s.x, P.z - BORE.s.z) > BORE.s.r + 140) lamps[2].intensity = lamps[3].intensity = 0;
 }
