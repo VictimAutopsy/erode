@@ -182,7 +182,7 @@ body.home #map,body.home #bars,body.home #cross,body.home #diag{display:none}bod
 const $ = id => document.getElementById(id);
 const bootFail = m => { $('bootmsg').textContent = m; };
 let THREE;
-for (const url of [...(window.desktop ? ['./three.module.min.js'] : []), 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'https://unpkg.com/three@0.170.0/build/three.module.min.js']) {
+for (const url of [...(window.desktop || window.bundled ? ['./three.module.min.js'] : []), 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'https://unpkg.com/three@0.170.0/build/three.module.min.js']) {
   try { THREE = await import(url); break; } catch (e) { /* next CDN */ }
 }
 if (!THREE) { bootFail('Three.js could not be downloaded. Check the connection and reload.'); throw new Error('three.js unavailable'); }
