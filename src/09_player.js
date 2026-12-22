@@ -6,7 +6,7 @@ const G = { t: 0, mode: 'title', place: 'hollow', kills: 0, hits: 0, shots: 0, p
 const tmp = new V3(), tmp2 = new V3(), aimDir = new V3();
 const sL = () => subs.sev('leg_l'), sR = () => subs.sev('leg_r'), coreMax = () => 45 + .55 * subs.integrity();
 const roofAt = (x, z) => x > 1500 || roofs.some(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
-const guns = {}; function holdGun(id) { anim.setGun(guns[id] || (guns[id] = buildGun(id))); anim.draw = 0; }
+const guns = {}; function holdGun(id) { anim.setGun(guns[id] || (guns[id] = buildGun(id))); anim.draw = 0; P.out = false; }
 
 function applyDamageLook(shed) { // 3D model follows the subsystem state
   for (const p of golem.plates) { const on = subs.eff(p.id) >= p.thr; if (p.m.visible && !on && shed && !p.skin) { p.m.getWorldPosition(tmp); if (!p.m.geometry.boundingSphere) p.m.geometry.computeBoundingSphere(); tmp.copy(p.m.geometry.boundingSphere.center).applyMatrix4(p.m.matrixWorld); for (let i = 0; i < 4; i++) chunk(tmp.x, tmp.y, tmp.z, mr(.1, .26), mr(-3, 3), mr(2, 5), mr(-3, 3), 0x9d9a94); spark(tmp.x, tmp.y, tmp.z, 26, 4, 5); } p.m.visible = on; }
@@ -69,7 +69,7 @@ function updatePlayer(dt) {
     const g = standY(P.x, P.z); if (P.y > g + .35 || P.vy < 0 && P.y > g + .02) { P.vy -= 26 * dt; P.y += P.vy * dt; if (P.y <= g) { const v = -P.vy; P.y = g; P.vy = 0; if (v > 20 && G.place === 'world') { P.inv = 0; hurtPlayer('legs', P.x + mr(-1, 1), P.z + mr(-1, 1), Math.min(30, v * .8)); } if (v > 9) { anim.play('land'); audio.play('slam', { gain: Math.min(.8, v * .045) }); dust(P.x, P.y, P.z, 10, .8, 3); cam.shake = Math.min(1, v * .06); made(30); rumble(.8, .4, 160); } } } else { P.y = damp(P.y, g, 16, dt); P.vy = 0; } }
   floorNear = P.y; P.speed = Math.hypot(P.vx, P.vz);
   const firing = input.fire && !busy && !P.zip && P.meleeT < .2; if (firing) P.aimHold = 1.6; P.aim = damp(P.aim, P.aimHold > 0 && !busy && !P.zip ? 1 : 0, 10, dt); const want = P.aimHold > 0 || firing ? cam.yaw + Math.PI : P.faceT > 0 ? P.face : im > .1 ? Math.atan2(mx, mz) : P.yaw; if (!busy && !P.zip) P.yaw += angDiff(P.yaw, want) * (1 - Math.exp(-(P.aimHold > 0 || P.faceT > 0 ? 15 : both ? 3 : P.sprint ? 6 : 8) * dt));
-  poseBrute(dt, l, r, both); if (firing && P.fireT <= 0 && P.aim > .75 && anim.draw > .9) fire();
+  poseBrute(dt, l, r, both); if (anim.draw > .5) P.out = true; else if (P.out && anim.draw <= 0) { P.out = false; audio.play('stow', { gain: .3, pan: .1 }); anim.sp.fx.kick(.9); anim.sp.gy.kick(-1); } if (firing && P.fireT <= 0 && P.aim > .75 && anim.draw > .9) fire();
   if (P.rig) { P.rig.t += dt; if (anim.name !== 'tape') anim.play('tape'); if (P.rig.tick < P.rig.t) { P.rig.tick += .42; audio.tape(); } if (P.rig.t >= P.rig.dur) { const { id, amt, item } = P.rig; P.rig = null; anim.stop('tape'); P.bag[item]--; G.patches++; if (item === 'coil') P.core = coreMax(); subs.patch(id, amt); audio.fixed(); say(SYS[id].name + ' TAPED', 'It will hold for about 45 seconds.', 2, 'var(--bone)'); } }
 }
 const standY = (x, z) => { if (P.ride) { const y = P.ride.floorAt(x, z); if (y !== null) return y; } return groundY(x, z) + (G.place === 'hollow' ? .06 : 0); };
