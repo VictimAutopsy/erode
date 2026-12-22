@@ -77,7 +77,7 @@ function stepDoors(dt) { const st = stage(); for (const d of doors) { const want
 /* ---------- 10c. Signal: what the Choir can hear ----------
    Healthy machines are loud. Damage muffles you, repair makes you ring. */
 const loud = () => .5 + .7 * subs.integrity() / 100;
-function noise(x, z, r) { r *= 1 - .4 * G.storm; for (const e of stalkers) { if (e.dead) continue; const d = Math.hypot(e.x - x, e.z - z); if (d < r * (e.ear || 1)) e.hear(x, z, d / r); } }
+function noise(x, z, r) { r *= (1 - .4 * G.storm) * (thunder.cover > 0 ? .3 : 1); for (const e of stalkers) { if (e.dead) continue; const d = Math.hypot(e.x - x, e.z - z); if (d < r * (e.ear || 1)) e.hear(x, z, d / r); } }
 function stepSignal(dt) {
   const mv = P.speed > .6, own = (has('soles') ? .45 : 1); let r = mv ? (P.quiet ? 6 : P.sprint ? 44 : 19) * own : 4; if (P.drag > .3 && mv) r += 7 * P.drag; if (P.rig) r = Math.max(r, 12); r *= loud() * (1 + loadKg() / 160) * (P.ride ? .3 : 1) * (1 - .6 * (P.wet || 0)) * (mv && onGlass(P.x, P.z) ? 1.7 : 1); G.sigNow = Math.max(r, damp(G.sigNow, r, 2.4, dt)); G.sigT -= dt; if (G.sigT < 0) { G.sigT = .4; noise(P.x, P.z, r); }
 }
