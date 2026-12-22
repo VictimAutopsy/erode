@@ -113,3 +113,6 @@ SYN.toll = [3, mk(4.5, o => { const f = mr(96, 104); addModal(o, 0, f, { g: 1, d
 SYN.scream = [2, mk(2, o => { beast(o, 0, 1.8, t => 150 + 420 * Math.min(1, t * 5) - 90 * t, VOW.a, VOW.e || VOW.a, { a: .03, r: .5, g: 1.2, trem: 31 }); for (const f of [220, 233, 330, 466]) pipe(o, 0, 1.7, f, .5); addNoise(o, 0, 1.7, { f0: 2600, f1: 900, m: 1, q: .8, g: .8, a: .03 }); }, 1.6)];
 SYN.inhale = [2, mk(1.6, o => { addNoise(o, 0, 1.5, { f0: 250, f1: 1800, m: 1, q: 1.4, g: 1, a: 1.2, p: .5 }); addNoise(o, 0, 1.5, { f0: 90, f1: 300, m: 1, q: 1, g: .7, a: 1 }); })];
 SYN.whistle = [2, mk(.9, o => { pipe(o, 0, .7, 330, .8); addNoise(o, 0, .6, { f0: 2600, f1: 1400, m: 1, q: 1.4, g: .5, a: .01, p: 2 }); })];
+
+SYN.surge = [3, mk(2, o => { addNoise(o, 0, 1.8, { f0: 120, f1: 520, m: 1, q: .7, g: 1, a: .7, p: 1.2 }); for (let i = 0; i < 22; i++) { const f = mr(120, 420); addThump(o, mr(.2, 1.7), f, f * 1.7, mr(.02, .05), mr(.1, .3)); } addThump(o, .2, 60, 34, .6, .8); })];
+SYN.eel = [3, mk(2.2, o => { beast(o, 0, 2, (t, s) => 70 + 150 * Math.sin(t * 3) + 14 * Math.sin(s * 60), VOW.u, VOW.a, { a: .06, r: .5, g: 1.1, trem: 27 }); for (let i = 0; i < 26; i++) { const f = mr(200, 700); addThump(o, mr(0, 1.8), f, f * 1.8, mr(.012, .03), mr(.1, .3)); } addNoise(o, 0, 1.6, { f0: 1600, f1: 500, m: 1, q: 1, g: .4, a: .05 }); }, 1.3)];
