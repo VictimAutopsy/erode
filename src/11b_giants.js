@@ -80,7 +80,7 @@ class Warden {
   }
 }
 const _c = new Color(); let hauler, wardens = [];
-function buildGiants() { navInit(); hauler = new Hauler(); wardens = Object.keys(WARDENS).map(k => new Warden(k)); wardens.push(new Precentor()); }
-function spawnGiants() { clearShots(); wardens.forEach(w => { w.reset(); w.warned = w.r1 = w.f1 = false; }); kneel.lit = 0; hauler.spawn(); }
-function offGiants() { clearShots(); if (hauler) hauler.off(); wardens.forEach(w => { w.rig.root.visible = false; }); G.boss = null; P.ride = null; }
+function buildGiants() { navInit(); hauler = new Hauler(); wardens = Object.keys(WARDENS).map(k => new Warden(k)); wardens.push(new Precentor()); buildProcession(); }
+function spawnGiants() { clearShots(); wardens.forEach(w => { w.reset(); w.warned = w.r1 = w.f1 = false; }); kneel.lit = 0; hauler.spawn(); startProcession(); pro.said = false; }
+function offGiants() { clearShots(); if (hauler) hauler.off(); wardens.forEach(w => { w.rig.root.visible = false; }); G.boss = null; P.ride = null; pro.on = false; pro.g.visible = false; }
 function stepGiants(dt) { hauler.update(dt); for (const w of wardens) w.update(dt); stepShots(dt); stepMinster(dt); }
