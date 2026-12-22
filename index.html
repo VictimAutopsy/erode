@@ -139,7 +139,7 @@ body.home #map,body.home #bars,body.home #cross,body.home #diag{display:none}bod
 <div class="panel" id="rig"><div class="box" style="width:min(740px,100%)"><h2>Jury-rig</h2><p id="rigsub"></p><div id="slots"></div><div class="row"><button id="rigx">Keep walking</button></div></div></div>
 
 <div class="panel" id="pause"><div class="box big"><div class="cols pz"><div><h2>Standing by</h2><p>The valley waits. Nothing moves until you do.</p>
-  <div class="row pr"><button class="go" id="resume">Resume</button><button id="sPad">Set up controller</button><button id="restart">Leave</button></div>
+  <div class="row pr"><button class="go" id="resume">Resume</button><button id="sPad">Set up controller</button><button id="restart">Leave</button><button id="quit" style="display:none">Quit game</button></div>
   <label class="set" for="sSens">Look speed<input id="sSens" type="range" min="0.3" max="2.5" step="0.1"></label>
   <label class="set" for="sVol">Volume<input id="sVol" type="range" min="0" max="1" step="0.05"></label>
   <div class="set"><span>Full screen</span><button id="sFull"></button></div>
@@ -157,7 +157,7 @@ body.home #map,body.home #bars,body.home #cross,body.home #diag{display:none}bod
 <div class="panel" id="panel"><div class="box big"><h2 id="pt"></h2><p id="ps"></p><div id="pb"></div><div class="row"><button id="px">Step away</button></div></div></div>
 <div class="panel" id="atlas"><div class="box big"><h2>What you remember of the valley</h2><div class="atlas"><canvas id="atlasC" width="640" height="640"></canvas><div id="atlasL"></div></div><div class="row"><button id="atlasX">Keep walking</button></div></div></div>
 <div id="fade"></div>
-<div id="title"><b>ERODE</b><p>Ninety years ago every machine began to sing the same song. As far as you know, you are the only one who cannot hear it.</p><span><span id="tGo">Click, press any key, or press a button on your controller</span></span><i>Headphones are worth it. Your ears are part of the game.</i><div id="tRow"><button id="tFull">Full screen</button><button id="tPad">Set up controller <span id="tPadY"></span></button></div></div>
+<div id="title"><b>ERODE</b><p>Ninety years ago every machine began to sing the same song. As far as you know, you are the only one who cannot hear it.</p><span><span id="tGo">Click, press any key, or press a button on your controller</span></span><i>Headphones are worth it. Your ears are part of the game.</i><div id="tRow"><button id="tQuit" style="display:none">Quit</button><button id="tFull">Full screen</button><button id="tPad">Set up controller <span id="tPadY"></span></button></div></div>
 
 <div id="boot"><div><b>ERODE</b><span id="bootmsg">Cold start…</span></div></div>
 
@@ -173,7 +173,7 @@ body.home #map,body.home #bars,body.home #cross,body.home #diag{display:none}bod
 const $ = id => document.getElementById(id);
 const bootFail = m => { $('bootmsg').textContent = m; };
 let THREE;
-for (const url of ['https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'https://unpkg.com/three@0.170.0/build/three.module.min.js']) {
+for (const url of [...(window.desktop ? ['./three.module.min.js'] : []), 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'https://unpkg.com/three@0.170.0/build/three.module.min.js']) {
   try { THREE = await import(url); break; } catch (e) { /* next CDN */ }
 }
 if (!THREE) { bootFail('Three.js could not be downloaded. Check the connection and reload.'); throw new Error('three.js unavailable'); }
@@ -2963,20 +2963,26 @@ function stepPadset(dt) {
 /* ---------- 12c. Full screen, and keeping presses out of the browser. ----------
    A handheld's layout can send Tab, Esc, Alt+arrows, a right click or the mouse's Back button. The game takes them all. */
 settings.full ??= true;
-const fs = { off: false, at: -1e9, el: () => document.fullscreenElement || document.webkitFullscreenElement, can: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) };
+const DESK = window.desktop || null; // set when running as the desktop app, which has a real window of its own
+const fs = { off: false, at: -1e9, el: () => DESK ? fs.dk : document.fullscreenElement || document.webkitFullscreenElement, dk: DESK ? DESK.isFull() : false, can: () => !!(DESK || document.fullscreenEnabled || document.webkitFullscreenEnabled) };
 /* Browsers allow this only straight after a real click, tap or key; a controller button does not count for most of them. */
 function goFull() {
-  if (fs.el() || !fs.can()) return; const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; fs.at = performance.now(); let p; try { p = f.call(d, { navigationUI: 'hide' }); } catch (e) { return; }
+  if (fs.el() || !fs.can()) return; if (DESK) { DESK.full(true); return; } const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; fs.at = performance.now(); let p; try { p = f.call(d, { navigationUI: 'hide' }); } catch (e) { return; }
   if (p && p.then) p.then(() => { fs.off = false; if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock().catch(() => {}); }, () => {});
 }
-function leaveFull() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (fs.el() && f) { const p = f.call(document); if (p && p.catch) p.catch(() => {}); } }
-const wantFull = () => { if (settings.full && !fs.off && performance.now() - fs.at > 400) goFull(); };
+function leaveFull() { if (DESK) { DESK.full(false); return; } const f = document.exitFullscreen || document.webkitExitFullscreen; if (fs.el() && f) { const p = f.call(document); if (p && p.catch) p.catch(() => {}); } }
+const wantFull = () => { if (!DESK && settings.full && !fs.off && performance.now() - fs.at > 400) goFull(); };
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { fs.at = performance.now(); if (!fs.el()) { fs.off = true; if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } fullLabel(); });
 function fullLabel() { $('sFull').textContent = !fs.can() ? 'Not allowed on this page' : fs.el() ? 'On' : 'Off'; $('sFull').disabled = !fs.can(); $('tFull').style.display = fs.can() && !fs.el() ? '' : 'none'; }
 const toggleFull = () => { if (fs.el()) { settings.full = false; leaveFull(); } else { settings.full = true; fs.off = false; goFull(); setTimeout(() => { if (!fs.el() && fs.can()) { $('sFull').textContent = 'Tap the screen once'; fs.off = false; } }, 500); } store.set('settings', settings); };
 $('sFull').onclick = toggleFull; $('tFull').onclick = e => { e.stopPropagation(); toggleFull(); }; fullLabel();
 addEventListener('pointerup', e => { if (e.target.closest && e.target.closest('#sFull,#tFull')) return; wantFull(); }, true);
 
+if (DESK) {
+  DESK.onFull(v => { fs.dk = v; fullLabel(); }); $('quit').style.display = $('tQuit').style.display = ''; if (!settings.full && fs.dk) DESK.full(false);
+  $('tQuit').onclick = e => { e.stopPropagation(); DESK.quit(); };
+  $('quit').onclick = () => { const b = $('quit'); if (G.place === 'world' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? This trip and all you carry is lost'; return; } DESK.quit(); };
+}
 const PASS = /^(F5|F11|F12)$/, NAVK = /^(Browser|Launch|Media)|^(ContextMenu|Backspace|PageUp|PageDown|Home|End|Slash|Quote|F1|F3|F6|F7|F10)$/;
 addEventListener('keydown', e => {
   if (PASS.test(e.code)) return; const typing = e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox', cmd = e.ctrlKey || e.metaKey; if (typing) return;
@@ -2987,7 +2993,7 @@ for (const n of ['mousedown', 'mouseup', 'auxclick', 'pointerdown', 'pointerup']
 for (const n of ['contextmenu', 'dragstart', 'selectstart', 'gesturestart']) addEventListener(n, e => e.preventDefault(), true);
 addEventListener('wheel', e => { if (e.ctrlKey || !document.querySelector('.panel.on')) e.preventDefault(); }, { passive: false, capture: true });
 /* If something still gets through, the browser asks before it throws a trip away. */
-addEventListener('beforeunload', e => { if (G.place === 'world' && ['play', 'pause', 'rig', 'panel', 'atlas'].includes(G.mode)) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (!DESK && G.place === 'world' && ['play', 'pause', 'rig', 'panel', 'atlas'].includes(G.mode)) { e.preventDefault(); e.returnValue = ''; } });
 /* Menus are cut from the same painted steel as everything else. */
 try { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 384; x.drawImage(texArmor.map.image, 0, 0, 384, 384); document.documentElement.style.setProperty('--plate', `url(${c.toDataURL('image/jpeg', .72)})`); } catch (e) { /* plain is fine */ }
 /* The name is being eaten from the bottom up. */
@@ -3029,7 +3035,7 @@ addEventListener('pointerup', e => { const c = 'M' + e.button; if (vp.key[c] !==
 addEventListener('pointerdown', e => { if (G.mode === 'padset' && !e.target.closest('button,input,select') && e.pointerType === 'mouse') { padsetKey('M' + e.button, true); e.preventDefault(); } });
 const show = (id, on) => $(id).classList.toggle('on', on);
 const freeMouse = () => { if (document.pointerLockElement) document.exitPointerLock(); input.fire = false; };
-function pause() { if (G.mode !== 'play') return; G.mode = 'pause'; $('restart').textContent = G.place === 'world' ? 'Leave now, empty-handed' : 'Erase everything and start over'; delete $('restart').dataset.sure; show('pause', true); relabel(); fullLabel(); $('resume').focus(); freeMouse(); audio.mute(true); }
+function pause() { if (G.mode !== 'play') return; G.mode = 'pause'; $('restart').textContent = G.place === 'world' ? 'Leave now, empty-handed' : 'Erase everything and start over'; delete $('restart').dataset.sure; $('quit').textContent = 'Quit game'; delete $('quit').dataset.sure; show('pause', true); relabel(); fullLabel(); $('resume').focus(); freeMouse(); audio.mute(true); }
 function resume() { if (G.mode !== 'pause') return; fs.off = false; G.mode = 'play'; show('pause', false); audio.start(); audio.mute(false); lock(); last = performance.now(); }
 const bestItem = id => P.bag[SYS[id].want] ? SYS[id].want : ['tape', 'coil', 'sensor'].find(k => P.bag[k] > 0), rigTime = () => 1.5 + 2.1 * subs.sev('arm_l') + 1.3 * subs.sev('arm_r');
 function openRig() {

@@ -33,7 +33,7 @@ addEventListener('pointerup', e => { const c = 'M' + e.button; if (vp.key[c] !==
 addEventListener('pointerdown', e => { if (G.mode === 'padset' && !e.target.closest('button,input,select') && e.pointerType === 'mouse') { padsetKey('M' + e.button, true); e.preventDefault(); } });
 const show = (id, on) => $(id).classList.toggle('on', on);
 const freeMouse = () => { if (document.pointerLockElement) document.exitPointerLock(); input.fire = false; };
-function pause() { if (G.mode !== 'play') return; G.mode = 'pause'; $('restart').textContent = G.place === 'world' ? 'Leave now, empty-handed' : 'Erase everything and start over'; delete $('restart').dataset.sure; show('pause', true); relabel(); fullLabel(); $('resume').focus(); freeMouse(); audio.mute(true); }
+function pause() { if (G.mode !== 'play') return; G.mode = 'pause'; $('restart').textContent = G.place === 'world' ? 'Leave now, empty-handed' : 'Erase everything and start over'; delete $('restart').dataset.sure; $('quit').textContent = 'Quit game'; delete $('quit').dataset.sure; show('pause', true); relabel(); fullLabel(); $('resume').focus(); freeMouse(); audio.mute(true); }
 function resume() { if (G.mode !== 'pause') return; fs.off = false; G.mode = 'play'; show('pause', false); audio.start(); audio.mute(false); lock(); last = performance.now(); }
 const bestItem = id => P.bag[SYS[id].want] ? SYS[id].want : ['tape', 'coil', 'sensor'].find(k => P.bag[k] > 0), rigTime = () => 1.5 + 2.1 * subs.sev('arm_l') + 1.3 * subs.sev('arm_r');
 function openRig() {
