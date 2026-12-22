@@ -42,7 +42,7 @@ function dressChunk(g, ci, cj, H, w, s, X0, Z0) {
 
 /* ---- roadside: poles and wires, barriers, hoardings ---- */
 const roadPt = (r, t, lat) => { const l = Math.hypot(r.dx, r.dz), px = r.x + r.dx * t - r.dz / l * lat, pz = r.z + r.dz * t + r.dx / l * lat, z = pz - 6 * Math.sin(px * .027); return [px - 7 * Math.sin(z * .031), z]; };
-const clearAt = (x, z, m = 6) => mesa(x, z) === 0 && Math.hypot(x, z) < WR && !SITES.some(s => Math.hypot(s.x - x, s.z - z) < s.r + m) && !inLmk(x, z, -4);
+const clearAt = (x, z, m = 6) => mesa(x, z) === 0 && stormD(x, z) < 0 && !SITES.some(s => Math.hypot(s.x - x, s.z - z) < s.r + m) && !inLmk(x, z, -4);
 function roadside() {
   rnd = mulberry(8181); const c = INK, pole = new Kit().add(cyl(.13, .19, 8.4, 0x6a5240, 8), 0, 4, 0).add(box(2.6, .16, .16, 0x5c4636), 0, 7.6, 0).add(box(1.8, .14, .14, 0x5c4636), 0, 6.9, 0); for (const x of [-1.15, -.5, .5, 1.15]) pole.add(cylS(.06, .24, 0x9fb0a8, 8), x, 7.8, 0); pole.add(lathe([[.2, 0], [.26, .05], [.26, .7], [.2, .76]], 12, c.iron), .34, 5.7, 0); const pg = pole.geo();
   const jersey = shell([[-.36, 0], [.36, 0], [.34, .16], [.16, .42], [.11, .95], [-.11, .95], [-.16, .42], [-.34, .16]], { d: 3, bev: .03, color: 0xc8beb0, seg: 1 }).rotateY(0), PL = [], JL = [], K = new Kit(), names = ['STILL HOME', 'SING WITH US', 'LAST FUEL', 'YOU ARE HEARD', 'KEEP LEFT', 'GO BACK']; let nb = 0; const spans = [];
