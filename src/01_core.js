@@ -1,0 +1,35 @@
+/* ---------- 1. Loader + maths ---------- */
+const $ = id => document.getElementById(id);
+const bootFail = m => { $('bootmsg').textContent = m; };
+let THREE;
+for (const url of ['https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'https://unpkg.com/three@0.170.0/build/three.module.min.js']) {
+  try { THREE = await import(url); break; } catch (e) { /* next CDN */ }
+}
+if (!THREE) { bootFail('Three.js could not be downloaded. Check the connection and reload.'); throw new Error('three.js unavailable'); }
+
+const { Vector3: V3, Color, Group, Mesh } = THREE;
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+const TAU = Math.PI * 2;
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let rnd = mulberry(1977);
+const R = (a = 1, b) => b === undefined ? rnd() * a : a + rnd() * (b - a);
+const mr = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+function vn(x, y, p = 0) { // value noise; p = tile period (0 = none)
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const w = n => p ? ((n % p) + p) % p : n;
+  const x0 = w(xi), x1 = w(xi + 1), y0 = w(yi), y1 = w(yi + 1);
+  return lerp(lerp(hash(x0, y0), hash(x1, y0), u), lerp(hash(x0, y1), hash(x1, y1), u), v);
+}
+const fbm = (x, y, o = 4, p = 0) => { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++) { s += a * vn(x, y, p); n += a; x *= 2; y *= 2; p *= 2; a *= .5; } return s / n; };
+
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('erode.' + k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('erode.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
+};
+const settings = Object.assign({ sens: 1, vol: .8, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, store.get('settings', {}));
