@@ -1,4 +1,10 @@
 /* ---------- 10. Scrap-stalkers ---------- */
+/* Every machine is built once, at load. New ones are cast from that mould and share its geometry, so nothing stops the game when one appears. */
+const MOULD = {}, makers = { Stalker: () => buildStalker(), Listener: () => buildListener(), Mender: () => buildMender(), Descant: () => buildDescant(), Bellwether: () => buildBellwether() };
+function cast(kind) {
+  const r = MOULD[kind] || (MOULD[kind] = makers[kind]()), root = r.root.clone(true), a = [], b = [], own = new Map(); r.root.traverse(o => a.push(o)); root.traverse(o => b.push(o)); const to = new Map(a.map((o, i) => { for (const k of Object.keys(o)) if (!(k in b[i])) b[i][k] = o[k]; return [o, b[i]]; }));
+  const map = v => { if (!v || typeof v !== 'object') return v; if (v.isObject3D) return to.get(v) || v; if (v.isMaterial) { if (!own.has(v)) own.set(v, v.clone()); return own.get(v); } if (Array.isArray(v)) return v.map(map); if (Object.getPrototypeOf(v) === Object.prototype) { const o = {}; for (const k in v) o[k] = map(v[k]); return o; } return v; }; const out = map(r); root.traverse(o => { if (own.has(o.material)) o.material = own.get(o.material); }); root.visible = true; return out;
+}
 const stalkers = [], freeRigs = [], corpses = [];
 const down = new V3(0, -1, 0), _sv = new V3(), _sa = new V3(), _sq = new THREE.Quaternion();
 /* Wolf legs: forelegs are arms (elbow back), hind legs stand on their toes with the hock behind. pts: four paws in root space. */
@@ -8,7 +14,7 @@ function wolfLegs(B, pts, pitch) {
 }
 class Stalker {
   constructor(x, z, alpha) {
-    const r = this.rig = freeRigs.pop() || buildStalker(); r.root.visible = true; if (!r.root.parent) scene.add(r.root); this.x = this.hx = this.sx = x; this.z = this.hz = this.sz = z; this.y = groundY(x, z); this.sc = alpha ? 1.4 : mr(.96, 1.1); r.root.scale.setScalar(this.sc); this.alpha = alpha; this.hp = this.hp0 = alpha ? 380 : 140; this.yaw = mr(TAU); this.state = 'prowl'; this.t = mr(1, 3); this.cd = mr(.2, 1.1); this.orbit = Math.random() < .5 ? 1 : -1; this.vx = this.vz = 0; this.poise = 0; this.lift = 0; this.crouch = this.rear = this.claw = this.flare = this.air = 0; this.kind = 'arms'; this.c = new V3(); this.bob = mr(6);
+    const r = this.rig = freeRigs.pop() || cast('Stalker'); r.root.visible = true; if (!r.root.parent) scene.add(r.root); this.x = this.hx = this.sx = x; this.z = this.hz = this.sz = z; this.y = groundY(x, z); this.sc = alpha ? 1.4 : mr(.96, 1.1); r.root.scale.setScalar(this.sc); this.alpha = alpha; this.hp = this.hp0 = alpha ? 380 : 140; this.yaw = mr(TAU); this.state = 'prowl'; this.t = mr(1, 3); this.cd = mr(.2, 1.1); this.orbit = Math.random() < .5 ? 1 : -1; this.vx = this.vz = 0; this.poise = 0; this.lift = 0; this.crouch = this.rear = this.claw = this.flare = this.air = 0; this.kind = 'arms'; this.c = new V3(); this.bob = mr(6);
     this.feet = new Feet([[.3, .62], [-.3, .62], [.27, -.62], [-.27, -.62]].map(([a, b]) => [a * this.sc, b * this.sc]), [0, .5, .5, 0]); this.neckY = new Spring(60, 9); this.neckX = new Spring(80, 10); this.tw = 0; this.roll = new Spring(110, 11); this.pit = new Spring(110, 11); r.B.kitB.visible = !!alpha || Math.random() < .4; r.B.kitA.visible = !r.B.kitB.visible;
   }
   center(h) { const e = this.rig.root.visible && (h ? this.rig.B.head : this.rig.B.chest).matrixWorld.elements; return e ? this.c.set(e[12] + (h ? Math.sin(this.yaw) * .16 : -Math.sin(this.yaw) * .1), e[13] + (h ? .06 : 0), e[14] + (h ? Math.cos(this.yaw) * .16 : -Math.cos(this.yaw) * .1)) : this.c.set(this.x, this.y + 1.1, this.z); }

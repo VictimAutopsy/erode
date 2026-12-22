@@ -27,7 +27,7 @@ function buildBellwether() {
 }
 class Bellwether {
   constructor(x, z) {
-    this.x = this.hx = this.sx = x; this.z = this.hz = this.sz = z; this.y = this.gy = groundY(x, z); this.sc = 1; this.wide = 1.6; this.hp = this.hp0 = 420; this.yaw = mr(TAU); this.vx = this.vz = this.sp = 0; this.state = 'graze'; this.t = this.t0 = 2; this.cd = 1; this.c = new V3(); this.lost = 0; this.kind = 'arms'; this.ear = 1.2; this.rig = pools.Bellwether.pop() || buildBellwether(); this.rig.root.visible = true; scene.add(this.rig.root);
+    this.x = this.hx = this.sx = x; this.z = this.hz = this.sz = z; this.y = this.gy = groundY(x, z); this.sc = 1; this.wide = 1.6; this.hp = this.hp0 = 420; this.yaw = mr(TAU); this.vx = this.vz = this.sp = 0; this.state = 'graze'; this.t = this.t0 = 2; this.cd = 1; this.c = new V3(); this.lost = 0; this.kind = 'arms'; this.ear = 1.2; this.rig = pools.Bellwether.pop() || cast('Bellwether'); this.rig.root.visible = true; scene.add(this.rig.root);
     this.feet = new Feet([[.9, 1.1], [-.9, 1.1], [.62, -1.2], [-.62, -1.2]], [0, .5, .75, .25]); this.bx = new Spring(26, 1.6); this.bz = new Spring(26, 1.6); this.nx = new Spring(70, 11); this.ny = new Spring(60, 11); this.pit = new Spring(90, 10); this.rol = new Spring(90, 10); this.low = 0; this.paw = 0; this.heat = 0;
   }
   center() { return this.c.set(this.x, this.y + 2.1, this.z); }
