@@ -1,3 +1,4 @@
+/*<W*/
 /* ---------- 3c. The far places ---------- */
 SYN.crank = [3, mk(.62, o => { for (let i = 0; i < 4; i++) { addModal(o, i * .14, mr(620, 760), { g: .45, d: .04, n: 8 }); addNoise(o, i * .14, .025, { f0: 3400, m: 1, g: .6 }); } addVoice(o, 0, .58, { f: t => 88 + 40 * Math.sin(t * 6), form: () => [600, 1500, 2700], g: .4, rough: .16, a: .05, r: .1, q: 8 }); })];
 SYN.dishturn = [2, mk(5.4, o => { const f = mr(41, 47); addVoice(o, 0, 5.2, { f: (t, s) => f * (1 + .5 * t + .05 * Math.sin(s * 2.1)), form: (t, s) => [f * (7 + 3 * Math.sin(s * .9)), f * 15, f * 26], g: .8, rough: .16, breath: .15, a: .5, r: 1.4, q: 13, det: [1, 1.012, 1.5] }); addVoice(o, .4, 4.4, { f: (t, s) => 392 * (1 - .14 * t) + 14 * Math.sin(s * 3), form: t => [800 - 200 * t, 1700, 2900], g: .16, a: 1, r: 1.6, breath: .3, q: 14 }); for (let i = 0; i < 16; i++) addModal(o, .2 + i * .29, mr(180, 260), { g: .1, d: .2, n: 8 }); })];
@@ -26,3 +27,4 @@ SYN.knockback = [3, mk(1.3, o => { addThump(o, 0, 170, 86, .05, .8, 1.6); addMod
 /* The second heart: two beats, and everything comes back on. */
 SYN.heartkick = [1, mk(3, o => { for (const [t, g] of [[0, 1.3], [.26, .9], [1.05, 1], [1.3, .7]]) { addThump(o, t, 120, 38, .08, g, 2.2); addNoise(o, t, .12, { f0: 1600, f1: 300, g: .3 * g, p: 2 }); } addNoise(o, .1, 2.4, { f0: 120, f1: 2200, m: 1, q: 1.4, g: .35, a: 1.2, p: .8 }); addModal(o, .02, 208, { g: .5, d: 2, n: 9 }); })];
 SYN.drillbite = [2, mk(.7, o => { addNoise(o, 0, .6, { f0: 900, f1: 2600, m: 1, q: 3, g: .9, a: .02, p: 1.2, flut: .9 }); for (let i = 0; i < 22; i++) addModal(o, i * .024, mr(620, 1900), { g: .16, d: .05, n: 5 }); addThump(o, 0, 150, 60, .05, .7, 1.8); })];
+/*W>*/

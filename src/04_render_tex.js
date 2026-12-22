@@ -11,16 +11,19 @@ await new Promise(r => setTimeout(r, 30)); // let the title paint
 
 /* ---------- 4. Procedural textures ---------- */
 const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-function makeTex(size, fn, bump, glow, orm) { // fn(u,v,out): out = [r,g,b,height,glow,roughness,metalness]
-  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); return [c, x, x.createImageData(size, size)]; };
-  const [c1, x1, a] = mk(), [c2, x2, n] = mk(), [c3, x3, g] = mk(), [c4, x4, r] = mk(), H = new Float32Array(size * size), o = [0, 0, 0, 0, 0, .6, .5];
-  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) { fn(x / size, y / size, o); H[i] = o[3]; const k = i * 4; a.data[k] = o[0]; a.data[k + 1] = o[1]; a.data[k + 2] = o[2]; a.data[k + 3] = 255; g.data[k] = g.data[k + 1] = g.data[k + 2] = o[4] * 255; g.data[k + 3] = 255; r.data[k] = 255; r.data[k + 1] = clamp(o[5]) * 255; r.data[k + 2] = clamp(o[6]) * 255; r.data[k + 3] = 255; }
+let texN = 0; function makeTex(size, fn, bump, glow, orm) { // the pictures arrive later, see HANDS
+  const mk = srgb => { const c = document.createElement('canvas'); c.width = c.height = size; const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, out = { map: mk(true), normalMap: mk(), glow: glow ? mk() : null, orm: orm ? mk() : null };
+  HANDS.ask('t', texN++, fn.toString().length, size > 600 ? 9 : 2, l => [out.map, out.normalMap, out.glow, out.orm].forEach((t, i) => { if (t) { t.image.getContext('2d').putImageData(new ImageData(l[i], size, size), 0, 0); t.needsUpdate = true; } }), () => texPixels(size, fn, bump, glow, orm)); return out;
+}
+/*<W*/
+function texPixels(size, fn, bump, glow, orm) { // fn(u,v,out): out = [r,g,b,height,glow,roughness,metalness]; gives [colour, normal, glow, rough/metal]
+  const px = () => new Uint8ClampedArray(size * size * 4), a = px(), n = px(), g = glow ? px() : null, r = orm ? px() : null, H = new Float32Array(size * size), o = [0, 0, 0, 0, 0, .6, .5];
+  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) { fn(x / size, y / size, o); H[i] = o[3]; const k = i * 4; a[k] = o[0]; a[k + 1] = o[1]; a[k + 2] = o[2]; a[k + 3] = 255; if (g) { g[k] = g[k + 1] = g[k + 2] = o[4] * 255; g[k + 3] = 255; } if (r) { r[k] = 255; r[k + 1] = clamp(o[5]) * 255; r[k + 2] = clamp(o[6]) * 255; r[k + 3] = 255; } }
   const m = size - 1; for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) {
     const dx = (H[y * size + (x - 1 & m)] - H[y * size + (x + 1 & m)]) * bump, dy = (H[(y - 1 & m) * size + x] - H[(y + 1 & m) * size + x]) * bump, l = 1 / Math.hypot(dx, dy, 1), k = i * 4;
-    n.data[k] = (dx * l * .5 + .5) * 255; n.data[k + 1] = (-dy * l * .5 + .5) * 255; n.data[k + 2] = (l * .5 + .5) * 255; n.data[k + 3] = 255;
+    n[k] = (dx * l * .5 + .5) * 255; n[k + 1] = (-dy * l * .5 + .5) * 255; n[k + 2] = (l * .5 + .5) * 255; n[k + 3] = 255;
   }
-  const fin = (c, x, d, srgb) => { x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  return { map: fin(c1, x1, a, true), normalMap: fin(c2, x2, n), glow: glow ? fin(c3, x3, g) : null, orm: orm ? fin(c4, x4, r) : null };
+  return [a, n, g, r];
 }
 function cells(u, v, n) { // tiling Worley: [F1, F2-F1, id]
   const x = u * n, y = v * n, xi = Math.floor(x), yi = Math.floor(y); let a = 9, b = 9, id = 0;
@@ -53,6 +56,7 @@ const texPlate = makeTex(TS, (u, v, o) => {
   const px = u * 3 % 1, py = v * 3 % 1, seam = Math.max(1 - ss(.0, .018, Math.min(px, 1 - px)), 1 - ss(.0, .018, Math.min(py, 1 - py))), f = fbm(u * 7, v * 7, 5, 7), r = ss(.42, .64, fbm(u * 4, v * 4 + 5, 5, 4)), g = vn(u * 130, v * 130, 130);
   const s = 88 + f * 50 + g * 16; o[0] = s; o[1] = s * .94; o[2] = s * .88; mix3(o, [112, 86, 68], r * .6); mix3(o, [28, 22, 19], seam * .8); o[3] = f * .4 + g * .08 - seam * .7;
 }, TS / 170);
+/*W>*/
 /* Stencilled markings: worn paint on a curved decal. */
 function decal(txt, w, h, bend, color = '#e8dcc0', size = 190) {
   const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); const x = c.getContext('2d'); x.fillStyle = color; x.font = `700 ${size}px "Barlow C","Arial Narrow",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (txt === '//') { for (let i = -2; i < 9; i++) { x.beginPath(); x.moveTo(i * 60, c.height); x.lineTo(i * 60 + 30, c.height); x.lineTo(i * 60 + 30 + c.height, 0); x.lineTo(i * 60 + c.height, 0); x.fill(); } } else { x.fillText(txt, 128, c.height / 2 + size * .05); x.globalCompositeOperation = 'destination-out'; x.fillRect(0, c.height * .47, 256, 5); }

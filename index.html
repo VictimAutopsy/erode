@@ -188,6 +188,7 @@ for (const url of [...(window.desktop || window.bundled ? ['./three.module.min.j
 if (!THREE) { bootFail('Three.js could not be downloaded. Check the connection and reload.'); throw new Error('three.js unavailable'); }
 
 const { Vector3: V3, Color, Group, Mesh } = THREE;
+/*<W*/
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -207,6 +208,7 @@ function vn(x, y, p = 0) { // value noise; p = tile period (0 = none)
   return lerp(lerp(hash(x0, y0), hash(x1, y0), u), lerp(hash(x0, y1), hash(x1, y1), u), v);
 }
 const fbm = (x, y, o = 4, p = 0) => { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++) { s += a * vn(x, y, p); n += a; x *= 2; y *= 2; p *= 2; a *= .5; } return s / n; };
+/*W>*/
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('erode.' + k)) ?? d; } catch (e) { return d; } },
@@ -215,6 +217,21 @@ const store = {
 /* ---------- Picture settings. Automatic trades sharpness for speed by itself; the others set where it may go. ---------- */
 const GFX = { auto: { n: 'Automatic', top: 1, min: .45, sh: 2048, ms: 4, near: 1.95, dense: 1 }, low: { n: 'Low', top: .7, min: .4, sh: 1024, ms: 0, near: 1.35, dense: .5 }, medium: { n: 'Medium', top: .85, min: .5, sh: 2048, ms: 2, near: 1.7, dense: .75 }, high: { n: 'High', top: 1, min: 1, sh: 4096, ms: 4, near: 1.95, dense: 1 } };
 const settings = Object.assign({ sens: 1, vol: .8, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, store.get('settings', {})); settings.gfx ??= 'auto'; settings.fps ??= false; const gfx = () => GFX[settings.gfx] || GFX.auto;
+/* ---------- 1b. Extra hands ----------
+   Textures and sounds are plain arithmetic, so other processor cores work them out while this one builds the world. The page finds
+   its own marked parts and gives them to background workers as text. Where a site does not allow workers, the same functions run here. */
+const HANDS = { ws: [], load: [], jobs: [], got: 0, here: 0, last: 0, bad: false,
+  up() { try {
+    const text = [...document.scripts].map(s => s.textContent).find(t => t.includes('/*<' + 'W*/')) || '', part = [...text.matchAll(/\/\*<W\*\/([\s\S]*?)\/\*W>\*\//g)].map(m => m[1]); if (part.length < 5) return;
+    const code = `const TJ = [], makeTex = (...a) => { TJ.push(a); return {}; };\n${part.join('\n')}\nonmessage = e => { const [id, kind, x, sig] = e.data; let l = null; try { if (kind === 't') { if (TJ[x] && TJ[x][1].toString().length === sig) l = texPixels(...TJ[x]); } else l = kind === 's' ? Array.from({ length: SYN[x][0] }, SYN[x][1]) : [choirSpeak(x)]; } catch (er) { l = null; } postMessage([id, l], (l || []).filter(Boolean).map(b => b.buffer)); };`;
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), n = clamp((navigator.hardwareConcurrency || 2) - 1, 1, 4); for (let i = 0; i < n; i++) { const w = new Worker(url); w.onerror = () => { this.bad = true; }; w.onmessage = e => { this.last = performance.now(); this.got++; const j = this.jobs[e.data[0]]; if (!j.ok && e.data[1]) { j.ok = true; j.fill(e.data[1]); } else if (!j.ok) j.no = true; }; this.ws.push(w); this.load.push(0); } setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { this.ws.length = 0; } },
+  /* fill takes the finished arrays; here works them out on this side if nobody else did */
+  ask(kind, x, sig, weight, fill, here) { const id = this.jobs.push({ fill, here, ok: false, kind, x }) - 1; if (!this.ws.length) return; const w = this.load.indexOf(Math.min(...this.load)); this.load[w] += weight; this.ws[w].postMessage([id, kind, x, sig]); },
+  async done(msg) { // wait for the last of them, and do whatever was not done
+    this.last = performance.now(); for (;;) { const left = this.jobs.filter(j => !j.ok); if (!left.length) break; const quiet = !this.ws.length || this.bad || performance.now() - this.last > 9000, j = left.find(j => j.no || quiet); if (j) { j.ok = true; j.fill(j.here()); this.here++; } await breathe(msg(Math.round((1 - left.length / this.jobs.length) * 100))); } for (const w of this.ws) w.terminate(); this.ws.length = 0; }
+};
+HANDS.up();
 /* ---------- 2. SubsystemManager: replaces HP ---------- */
 const SYS = {
   leg_l: { name: 'LEFT LEG', group: 'legs', fx: 'Speed, steering, limp', want: 'tape' },
@@ -336,6 +353,7 @@ class ErosionAudioEngine {
   mute(on) { if (this.ctx) this.master.gain.setTargetAtTime(on ? 0 : settings.vol, this.ctx.currentTime, .08); }
 }
 const audio = new ErosionAudioEngine();
+/*<W*/
 /* ---------- 3a. Synthesis ----------
    Every sound is built here from three ingredients: ringing metal (modal partials), filtered noise, and
    voiced throats (saws through formants). Pure functions that return samples, no audio files. */
@@ -348,11 +366,11 @@ const addModal = (o, t0, f, { g = 1, d = .5, n = 9, spread = 1, hard = 1, bend =
 const addThump = (o, t0, f0, f1, d, g, drive = 1) => { const n0 = Math.floor(t0 * SR), N = Math.min(o.length - n0, Math.floor(d * 4 * SR)); let ph = 0; for (let i = 0; i < N; i++) { const t = i / SR; ph += TAU * (f1 + (f0 - f1) * Math.exp(-t * 22)) / SR; o[n0 + i] += Sx.sat(Math.sin(ph) * drive) * Math.exp(-t / d) * Math.min(1, i / 40) * g; } };
 const VOW = { a: [760, 1220, 2600], e: [520, 1850, 2500], i: [300, 2250, 3000], o: [470, 820, 2450], u: [330, 700, 2300], y: [310, 2000, 2800], h: [600, 1400, 2500] };
 /* A throat: pitch and formant curves are functions of 0..1. */
-const addVoice = (o, t0, dur, { f, form, g = 1, rough = 0, breath = .1, a = .05, r = .15, det = [1], sub = 0, trem = 0, q = 7 } = {}) => { const n0 = Math.floor(t0 * SR), n = Math.floor(dur * SR), F = [new Svf(), new Svf(), new Svf()], ph = det.map(() => Math.random()); let rg = 0, sp = 0; for (let i = 0; i < n && n0 + i < o.length; i++) { const t = i / n, s = i / SR, fr = f(t, s); if (i % 90 === 0) rg = (Math.random() - .5) * rough; let x = 0; for (let k = 0; k < det.length; k++) { ph[k] = (ph[k] + fr * det[k] * (1 + rg) / SR) % 1; x += ph[k] * 2 - 1; } x /= Math.sqrt(det.length); if (sub) { sp = (sp + fr * .5 * (1 + rg * 1.6) / SR) % 1; x = x * (1 - sub) + (sp < .5 ? 1 : -1) * sub * (.6 + .4 * x); } x += (Math.random() * 2 - 1) * breath; const v = form(t), e = Math.min(1, s / a) * Math.min(1, (dur - s) / r) * (trem ? 1 - .45 + .45 * Math.sin(s * trem * TAU) : 1); o[n0 + i] += (F[0].run(x, v[0], q, 1) + F[1].run(x, v[1], q, 1) * .62 + F[2].run(x, v[2], q, 1) * .3) * e * g * .5; } };
+const addVoice = (o, t0, dur, { f, form, g = 1, rough = 0, breath = .1, a = .05, r = .15, det = [1], sub = 0, trem = 0, q = 7 } = {}) => { const n0 = Math.floor(t0 * SR), n = Math.floor(dur * SR), F = [new Svf(), new Svf(), new Svf()], ph = det.map(() => Math.random()); let rg = 0, sp = 0; for (let i = 0; i < n && n0 + i < o.length; i++) { const t = i / n, s = i / SR, fr = f(t, s); if (i % 90 === 0) rg = (Math.random() - .5) * rough; let x = 0; for (let k = 0; k < det.length; k++) { ph[k] = (ph[k] + fr * det[k] * (1 + rg) / SR) % 1; x += ph[k] * 2 - 1; } x /= Math.sqrt(det.length); if (sub) { sp = (sp + fr * .5 * (1 + rg * 1.6) / SR) % 1; x = x * (1 - sub) + (sp < .5 ? 1 : -1) * sub * (.6 + .4 * x); } x += (Math.random() * 2 - 1) * breath; const v = form(t, s), e = Math.min(1, s / a) * Math.min(1, (dur - s) / r) * (trem ? 1 - .45 + .45 * Math.sin(s * trem * TAU) : 1); o[n0 + i] += (F[0].run(x, v[0], q, 1) + F[1].run(x, v[1], q, 1) * .62 + F[2].run(x, v[2], q, 1) * .3) * e * g * .5; } };
 const mixV = (a, b, t) => a.map((x, i) => lerp(x, b[i], t)), scaleV = (v, k) => v.map(x => x * k);
 const crush = (o, k) => { for (let i = 0; i < o.length; i++) o[i] = Sx.sat(o[i] * k); return o; };
 const norm = (o, pk = .9) => { let m = 1e-6; for (const x of o) m = Math.max(m, Math.abs(x)); const N = o.length, fd = Math.min(N, 260); for (let i = 0; i < N; i++) o[i] *= pk / m; for (let i = 0; i < fd; i++) o[N - 1 - i] *= i / fd; return o; };
-const mk = (s, fn, drive) => () => { const o = Sx.buf(s); fn(o); if (drive) crush(o, drive); return norm(o); };
+const mk = (s, fn, drive) => Object.assign(() => { const o = Sx.buf(s); fn(o); if (drive) crush(o, drive); return norm(o); }, { s });
 const seamless = (o, x = .25) => { const n = Math.floor(x * SR), L = o.length - n, r = o.slice(0, L); for (let i = 0; i < n; i++) { const t = i / n; r[i] = o[i] * Math.sqrt(t) + o[L + i] * Math.sqrt(1 - t); } let m = 1e-6; for (const v of r) m = Math.max(m, Math.abs(v)); for (let i = 0; i < L; i++) r[i] *= .9 / m; return r; };
 
 /* The brute */
@@ -464,6 +482,8 @@ SYN.scrape1 = [3, mk(.6, o => { addNoise(o, 0, .5, { f0: 700, f1: 1900, m: 1, q:
 SYN.strain = [2, mk(1.1, o => { addVoice(o, 0, 1, { f: t => 74 + 40 * t, form: () => VOW.u || VOW.o, g: .7, a: .1, r: .2, rough: .4, breath: .4, q: 4, det: [1, 1.02, .97] }); addNoise(o, 0, 1, { f0: 420, f1: 1500, m: 1, q: 3, g: .35, a: .5 }); for (let i = 0; i < 9; i++) addModal(o, .1 + i * .1, mr(300, 620) * (1 + i * .05), { g: .14, d: .12, n: 4, hard: .7 }); })];
 SYN.rip = [3, mk(1.3, o => { for (let i = 0; i < 26; i++) { const t = i * .011 + mr(0, .008); addNoise(o, t, mr(.02, .05), { f0: mr(1400, 5200), f1: 500, m: 1, q: 1.4, g: mr(.4, .9) * (1 - i / 34) }); } addThump(o, .02, 150, 38, .16, 1.3, 2); addModal(o, .03, mr(170, 230), { g: .8, d: .8, n: 11, hard: .8 }); addModal(o, .16, mr(420, 560), { g: .4, d: .5, n: 7, hard: .9 }); addNoise(o, 0, .5, { f0: 2600, f1: 5200, m: 1, q: 7, g: .7, a: .03 }); for (let i = 0; i < 10; i++) addModal(o, mr(.35, 1), mr(700, 2400), { g: .1, d: .12, n: 3 }); })];
 SYN.chant = [2, mk(5.4, o => { [[1, .7], [1.4983, .4], [2, .28], [.5, .5]].forEach(([k, g], i) => addVoice(o, i * .09, 4.6, { f: t => 73.4 * k * (1 + .006 * Math.sin(t * 5 + i)), form: t => mixV(VOW.o, VOW.u || VOW.o, .5 + .5 * Math.sin(t * 1.3)), g, a: .8, r: 1.3, rough: .12, breath: .22, q: 5, det: [1, 1.007, .992] })); })];
+/*W>*/
+/*<W*/
 /* ---------- 3b. More voices for the first machines ---------- */
 SYN.howl = [2, mk(2.7, o => { const f = mr(128, 150); beast(o, 0, 2.6, (t, s) => f * (.72 + .62 * ss(0, .22, t) - .3 * ss(.66, 1, t) + .02 * Math.sin(s * 31)), VOW.u, VOW.o, { a: .16, r: .7, trem: 9, rough: .12, det: [1, 1.007, .502] }); addVoice(o, .1, 2.3, { f: (t, s) => f * 3 * (.72 + .62 * ss(0, .22, t) - .3 * ss(.66, 1, t)), form: () => [900, 1700, 3300], g: .22, a: .4, r: .8, breath: .4, q: 9 }); }, 1.4)];
 SYN.shake = [3, mk(.95, o => { for (let i = 0; i < 17; i++) { const t = i * .046 + mr(.01), k = Math.sin(Math.PI * (i + 1) / 18); addModal(o, t, mr(500, 1500) * (i & 1 ? 1 : 1.3), { g: .34 * k, d: .035, n: 7 }); addNoise(o, t, .04, { f0: mr(2400, 5200), m: 1, q: 1.5, g: .4 * k }); } addThump(o, .04, 90, 60, .1, .3); })];
@@ -474,6 +494,8 @@ SYN.lcreak = [3, mk(2.4, o => { const f = mr(58, 82); addVoice(o, 0, mr(1.6, 2.3
 SYN.lraise = [2, mk(1.35, o => { addVoice(o, 0, 1.2, { f: t => 62 + 150 * t * t, form: t => [420 + 700 * t, 1500 + 700 * t, 3100], g: .9, rough: .2, breath: .3, a: .12, r: .08, q: 7, det: [1, 1.5] }); addNoise(o, 0, 1.15, { f0: 700, f1: 3400, m: 1, q: 1.6, g: .45, a: .5, p: .3 }); for (let i = 0; i < 8; i++) addModal(o, .1 + i * .12, 300 + i * 34, { g: .14, d: .05, n: 7 }); }, 1.4)];
 SYN.mwarn = [2, mk(1.5, o => { [523, 494, 523, 494].forEach((f, i) => addModal(o, i * .19, f, { g: .5, d: .5, n: 3, spread: 2, hard: .25 })); addVoice(o, .1, 1.2, { f: t => 247 + 30 * t, form: t => mixV(VOW.u, VOW.i, t), g: .4, a: .4, r: .25, breath: .35, q: 9, det: [1, 1.03] }); })];
 SYN.msnip = [3, mk(.6, o => { let t = 0; for (let i = 0; i < 6; i++) { addModal(o, t, mr(1500, 2400), { g: .4, d: .025, n: 6 }); addNoise(o, t, .012, { f0: 5200, m: 1, g: .5 }); t += mr(.05, .11); } addVoice(o, .02, .4, { f: s => 430 + 180 * Math.sin(s * 9), form: () => [1100, 2400, 3900], g: .16, breath: .4, a: .05, r: .1, q: 6 }); })];
+/*W>*/
+/*<W*/
 /* ---------- 3c. The far places ---------- */
 SYN.crank = [3, mk(.62, o => { for (let i = 0; i < 4; i++) { addModal(o, i * .14, mr(620, 760), { g: .45, d: .04, n: 8 }); addNoise(o, i * .14, .025, { f0: 3400, m: 1, g: .6 }); } addVoice(o, 0, .58, { f: t => 88 + 40 * Math.sin(t * 6), form: () => [600, 1500, 2700], g: .4, rough: .16, a: .05, r: .1, q: 8 }); })];
 SYN.dishturn = [2, mk(5.4, o => { const f = mr(41, 47); addVoice(o, 0, 5.2, { f: (t, s) => f * (1 + .5 * t + .05 * Math.sin(s * 2.1)), form: (t, s) => [f * (7 + 3 * Math.sin(s * .9)), f * 15, f * 26], g: .8, rough: .16, breath: .15, a: .5, r: 1.4, q: 13, det: [1, 1.012, 1.5] }); addVoice(o, .4, 4.4, { f: (t, s) => 392 * (1 - .14 * t) + 14 * Math.sin(s * 3), form: t => [800 - 200 * t, 1700, 2900], g: .16, a: 1, r: 1.6, breath: .3, q: 14 }); for (let i = 0; i < 16; i++) addModal(o, .2 + i * .29, mr(180, 260), { g: .1, d: .2, n: 8 }); })];
@@ -502,6 +524,7 @@ SYN.knockback = [3, mk(1.3, o => { addThump(o, 0, 170, 86, .05, .8, 1.6); addMod
 /* The second heart: two beats, and everything comes back on. */
 SYN.heartkick = [1, mk(3, o => { for (const [t, g] of [[0, 1.3], [.26, .9], [1.05, 1], [1.3, .7]]) { addThump(o, t, 120, 38, .08, g, 2.2); addNoise(o, t, .12, { f0: 1600, f1: 300, g: .3 * g, p: 2 }); } addNoise(o, .1, 2.4, { f0: 120, f1: 2200, m: 1, q: 1.4, g: .35, a: 1.2, p: .8 }); addModal(o, .02, 208, { g: .5, d: 2, n: 9 }); })];
 SYN.drillbite = [2, mk(.7, o => { addNoise(o, 0, .6, { f0: 900, f1: 2600, m: 1, q: 3, g: .9, a: .02, p: 1.2, flut: .9 }); for (let i = 0; i < 22; i++) addModal(o, i * .024, mr(620, 1900), { g: .16, d: .05, n: 5 }); addThump(o, 0, 150, 60, .05, .7, 1.8); })];
+/*W>*/
 /* ---------- Renderer ---------- */
 const canvas = $('view'); let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
@@ -515,16 +538,19 @@ await new Promise(r => setTimeout(r, 30)); // let the title paint
 
 /* ---------- 4. Procedural textures ---------- */
 const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-function makeTex(size, fn, bump, glow, orm) { // fn(u,v,out): out = [r,g,b,height,glow,roughness,metalness]
-  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); return [c, x, x.createImageData(size, size)]; };
-  const [c1, x1, a] = mk(), [c2, x2, n] = mk(), [c3, x3, g] = mk(), [c4, x4, r] = mk(), H = new Float32Array(size * size), o = [0, 0, 0, 0, 0, .6, .5];
-  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) { fn(x / size, y / size, o); H[i] = o[3]; const k = i * 4; a.data[k] = o[0]; a.data[k + 1] = o[1]; a.data[k + 2] = o[2]; a.data[k + 3] = 255; g.data[k] = g.data[k + 1] = g.data[k + 2] = o[4] * 255; g.data[k + 3] = 255; r.data[k] = 255; r.data[k + 1] = clamp(o[5]) * 255; r.data[k + 2] = clamp(o[6]) * 255; r.data[k + 3] = 255; }
+let texN = 0; function makeTex(size, fn, bump, glow, orm) { // the pictures arrive later, see HANDS
+  const mk = srgb => { const c = document.createElement('canvas'); c.width = c.height = size; const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, out = { map: mk(true), normalMap: mk(), glow: glow ? mk() : null, orm: orm ? mk() : null };
+  HANDS.ask('t', texN++, fn.toString().length, size > 600 ? 9 : 2, l => [out.map, out.normalMap, out.glow, out.orm].forEach((t, i) => { if (t) { t.image.getContext('2d').putImageData(new ImageData(l[i], size, size), 0, 0); t.needsUpdate = true; } }), () => texPixels(size, fn, bump, glow, orm)); return out;
+}
+/*<W*/
+function texPixels(size, fn, bump, glow, orm) { // fn(u,v,out): out = [r,g,b,height,glow,roughness,metalness]; gives [colour, normal, glow, rough/metal]
+  const px = () => new Uint8ClampedArray(size * size * 4), a = px(), n = px(), g = glow ? px() : null, r = orm ? px() : null, H = new Float32Array(size * size), o = [0, 0, 0, 0, 0, .6, .5];
+  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) { fn(x / size, y / size, o); H[i] = o[3]; const k = i * 4; a[k] = o[0]; a[k + 1] = o[1]; a[k + 2] = o[2]; a[k + 3] = 255; if (g) { g[k] = g[k + 1] = g[k + 2] = o[4] * 255; g[k + 3] = 255; } if (r) { r[k] = 255; r[k + 1] = clamp(o[5]) * 255; r[k + 2] = clamp(o[6]) * 255; r[k + 3] = 255; } }
   const m = size - 1; for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) {
     const dx = (H[y * size + (x - 1 & m)] - H[y * size + (x + 1 & m)]) * bump, dy = (H[(y - 1 & m) * size + x] - H[(y + 1 & m) * size + x]) * bump, l = 1 / Math.hypot(dx, dy, 1), k = i * 4;
-    n.data[k] = (dx * l * .5 + .5) * 255; n.data[k + 1] = (-dy * l * .5 + .5) * 255; n.data[k + 2] = (l * .5 + .5) * 255; n.data[k + 3] = 255;
+    n[k] = (dx * l * .5 + .5) * 255; n[k + 1] = (-dy * l * .5 + .5) * 255; n[k + 2] = (l * .5 + .5) * 255; n[k + 3] = 255;
   }
-  const fin = (c, x, d, srgb) => { x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  return { map: fin(c1, x1, a, true), normalMap: fin(c2, x2, n), glow: glow ? fin(c3, x3, g) : null, orm: orm ? fin(c4, x4, r) : null };
+  return [a, n, g, r];
 }
 function cells(u, v, n) { // tiling Worley: [F1, F2-F1, id]
   const x = u * n, y = v * n, xi = Math.floor(x), yi = Math.floor(y); let a = 9, b = 9, id = 0;
@@ -557,6 +583,7 @@ const texPlate = makeTex(TS, (u, v, o) => {
   const px = u * 3 % 1, py = v * 3 % 1, seam = Math.max(1 - ss(.0, .018, Math.min(px, 1 - px)), 1 - ss(.0, .018, Math.min(py, 1 - py))), f = fbm(u * 7, v * 7, 5, 7), r = ss(.42, .64, fbm(u * 4, v * 4 + 5, 5, 4)), g = vn(u * 130, v * 130, 130);
   const s = 88 + f * 50 + g * 16; o[0] = s; o[1] = s * .94; o[2] = s * .88; mix3(o, [112, 86, 68], r * .6); mix3(o, [28, 22, 19], seam * .8); o[3] = f * .4 + g * .08 - seam * .7;
 }, TS / 170);
+/*W>*/
 /* Stencilled markings: worn paint on a curved decal. */
 function decal(txt, w, h, bend, color = '#e8dcc0', size = 190) {
   const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); const x = c.getContext('2d'); x.fillStyle = color; x.font = `700 ${size}px "Barlow C","Arial Narrow",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (txt === '//') { for (let i = -2; i < 9; i++) { x.beginPath(); x.moveTo(i * 60, c.height); x.lineTo(i * 60 + 30, c.height); x.lineTo(i * 60 + 30 + c.height, 0); x.lineTo(i * 60 + c.height, 0); x.fill(); } } else { x.fillText(txt, 128, c.height / 2 + size * .05); x.globalCompositeOperation = 'destination-out'; x.fillRect(0, c.height * .47, 256, 5); }
@@ -564,6 +591,7 @@ function decal(txt, w, h, bend, color = '#e8dcc0', size = 190) {
   const g = new THREE.PlaneGeometry(w, h, 10, 4), p = g.attributes.position; if (bend) for (let i = 0; i < p.count; i++) { const a = p.getX(i) / bend; p.setX(i, Math.sin(a) * bend); p.setZ(i, Math.cos(a) * bend - bend); } g.computeVertexNormals(); return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .8, metalness: .1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
 }
 /* ---------- 4b. Building surfaces ---------- */
+/*<W*/
 const texConcrete = makeTex(1024, (u, v, o) => { // poured in lifts, ninety years of rain down the front of it
   const f = fbm(u * 6, v * 6, 6, 6), g = vn(u * 200, v * 200, 200), pan = 1 - ss(.0, .006, Math.min(v * 4 % 1, 1 - v * 4 % 1) / 4), pu = 1 - ss(.0, .005, Math.min(u * 2 % 1, 1 - u * 2 % 1) / 2), [, e] = cells(u + .06 * (f - .5), v + .06 * (f - .5), 3), crack = (1 - ss(.004, .016, e)) * ss(.42, .6, fbm(u * 3 + 4, v * 3, 4, 3)), run = ss(.5, .85, vn(u * 48, v * 2, 48)) * ss(.35, .65, fbm(u * 4, v * 4 + 9, 4, 4)), sp = ss(.64, .68, fbm(u * 7 + 12, v * 7, 5, 7)), tie = ss(.012, .006, Math.hypot((u * 8 % 1 - .5) / 8, (v * 4 % 1 - .5) / 4));
   const s = 138 + (f - .5) * 90 + g * 12; o[0] = s; o[1] = s * .965; o[2] = s * .905; mix3(o, [84, 72, 62], run * .6); mix3(o, [128, 92, 66], run * ss(.6, .8, g) * .5); mix3(o, [112, 98, 84], sp * .8); mix3(o, [168, 158, 142], sp * ss(.6, .9, g) * .5); mix3(o, [44, 38, 34], Math.max(crack, tie) * .8); mix3(o, [92, 84, 76], Math.max(pan, pu) * .55); mix3(o, [96, 98, 62], ss(.6, .75, fbm(u * 5 + 20, v * 5, 5, 5)) * .35);
@@ -575,6 +603,7 @@ const texSheet = makeTex(1024, (u, v, o) => { // corrugated iron, sheets lapped 
   const w = Math.sin(u * TAU * 22), lap = 1 - ss(0, .006, Math.min(v * 2 % 1, 1 - v * 2 % 1) / 2), f = fbm(u * 5, v * 5, 5, 5), g = vn(u * 180, v * 180, 180), sid = hash(Math.floor(u * 4), Math.floor(v * 2)), r = ss(.38, .62, fbm(u * 5 + sid, v * 3 + 4, 5, 0) + (1 - (v * 2 % 1)) * .1), run = vn(u * 88, v * 2.5, 88), hole = ss(.79, .8, fbm(u * 9 + 3, v * 9, 4, 9)), nail = ss(.006, .003, Math.hypot((u * 11 % 1 - .5) / 11, (v * 6 % 1 - .5) / 6));
   const s = (118 + f * 50 + g * 10) * (.88 + sid * .24) * (.84 + .2 * w); o[0] = s; o[1] = s * .97; o[2] = s * .92; mix3(o, [138 + g * 22, 84 + f * 26, 54], r * (.55 + .3 * run)); mix3(o, [60, 42, 34], r * ss(.55, .8, run) * .55); mix3(o, [26, 20, 18], Math.max(hole, lap * .7)); mix3(o, [60, 46, 40], nail); o[3] = .5 + w * .42 - lap * .3 + r * g * .08 - hole * .3; }, 1024 / 260);
 const texTile = makeTex(TS, (u, v, o) => { const r = Math.floor(v * 10), bx = (u * 8 + (r % 2) * .5) % 1, by = v * 10 % 1, id = hash(Math.floor(u * 8 + (r % 2) * .5) % 8, r + 3), f = fbm(u * 6, v * 6, 4, 6), g = vn(u * 120, v * 120, 120), gap = Math.max(1 - ss(.02, .07, Math.min(bx, 1 - bx)), 1 - ss(.0, .12, by)), miss = id > .93 ? 1 : 0, s = (74 + id * 40 + f * 36 + g * 12) * (.75 + by * .35); o[0] = s * 1.06; o[1] = s * .93; o[2] = s * .84; mix3(o, [34, 27, 24], Math.max(gap * .8, miss * .8)); mix3(o, [120, 106, 84], ss(.58, .7, f) * .4); o[3] = by * .5 + id * .1 - gap * .3 - miss * .4 + g * .04; }, TS / 130);
+/*W>*/
 const surf = (t, r, m = 0) => new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: r, metalness: m, vertexColors: true });
 const wallMats = { w: surf(texConcrete, .93), h: surf(texBrick, .95), k: surf(texSheet, .62, .35), t: surf(texTile, .9) }, wallUV = { w: .2, h: .21, k: .19, t: .3, m: .34 };
 /* Map a finished kit by position, so a wall reads as one surface however many boxes it is made of. */
@@ -1474,9 +1503,11 @@ const waterAt = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r ? LAKE.y :
 const ripU = { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, -99, 0)) }; let ripI = 0;
 const ripple = (x, z, a = 1) => { ripU.value[ripI = (ripI + 1) % 10].set(x, z, lavaU.t.value, a); };
 function splash(x, z, a) { ripple(x, z, a); const y = LAKE.y; for (let i = 0; i < 5 + a * 8; i++) smoke.spawn(x + mr(-.3, .3), y + .05, z + mr(-.3, .3), mr(-1, 1) * a, mr(1, 3.4) * a, mr(-1, 1) * a, .42, .4, .37, .5, mr(.03, .09), mr(.3, .7), .1, 9); }
+/*<W*/
 const texGlass = makeTex(1024, (u, v, o) => { // sand that melted, ran, froze and cracked
   const f = fbm(u * 5, v * 5, 5, 5), [d1, e, id] = cells(u + .05 * (f - .5), v + .05 * (f - .5), 7), [, e2] = cells(u + .02 * (f - .5) + .3, v + .1, 23), cr = 1 - ss(.0, .035, e), c2 = (1 - ss(.0, .04, e2)) * ss(.45, .6, vn(u * 9, v * 9, 9)), dst = ss(.52, .7, fbm(u * 7 + 3, v * 7, 5, 7)), bub = 1 - ss(.02, .05, cells(u, v, 40)[0] * .5);
   const k = 1 + (id - .5) * .5; o[0] = 26 * k; o[1] = 38 * k; o[2] = 36 * k; mix3(o, [70, 104, 94], ss(.4, .8, f) * .4); mix3(o, [150, 196, 180], cr * .55); mix3(o, [110, 150, 138], c2 * .4); mix3(o, [126, 98, 74], dst * .62); mix3(o, [120, 160, 150], bub * .2); o[3] = (1 - cr) * .9 - c2 * .3 + id * .25 + dst * .1; }, 2.2);
+/*W>*/
 const scarMat = new THREE.MeshStandardMaterial({ map: texGlass.map, normalMap: texGlass.normalMap, color: 0xffffff, roughness: .13, metalness: .35, vertexColors: true, envMapIntensity: .55 });
 const shardGl = new THREE.MeshStandardMaterial({ normalMap: texGlass.normalMap, normalScale: new THREE.Vector2(1.3, 1.3), color: 0x161a18, roughness: .1, metalness: .2, vertexColors: true, envMapIntensity: .75 });
 shardGl.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wq;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwq=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wq;' + NOISE).replace('#include <emissivemap_fragment>', 'float up=(vec4(normal,0.)*viewMatrix).y,gn=ns(wq.xz*1.6+wq.y)*.6+ns(wq.xz*6.+wq.y*2.)*.4,ds=smoothstep(.45,.9,up+gn*.5-.15);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.118,.095)*(.6+gn*.6),ds*.8);roughnessFactor=mix(.07+.25*gn*gn,.95,ds);float rm=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);totalEmissiveRadiance+=vec3(.03,.07,.035)*(rm+.35*smoothstep(.55,.8,ns(wq.xy*.7+wq.z)))*(1.-ds);'); };
@@ -3745,7 +3776,7 @@ addEventListener('wheel', e => { if (e.ctrlKey || !document.querySelector('.pane
 /* If something still gets through, the browser asks before it throws a trip away. */
 addEventListener('beforeunload', e => { if (!DESK && G.place === 'world' && ['play', 'pause', 'rig', 'panel', 'atlas'].includes(G.mode)) { e.preventDefault(); e.returnValue = ''; } });
 /* Menus are cut from the same painted steel as everything else. */
-try { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 384; x.drawImage(texArmor.map.image, 0, 0, 384, 384); document.documentElement.style.setProperty('--plate', `url(${c.toDataURL('image/jpeg', .72)})`); } catch (e) { /* plain is fine */ }
+const platePaint = () => { try { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 384; x.drawImage(texArmor.map.image, 0, 0, 384, 384); document.documentElement.style.setProperty('--plate', `url(${c.toDataURL('image/jpeg', .72)})`); } catch (e) { /* plain is fine */ } }; // once the paint has arrived
 /* The name is being eaten from the bottom up. */
 try { const c = document.createElement('canvas'), x = c.getContext('2d'), w = c.width = 640, h = c.height = 256, d = x.createImageData(w, h), rn = mulberry(9), N = Array.from({ length: 4225 }, rn), vn = (u, v) => { const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = (m, n) => N[((n % 65) * 65 + m % 65) % 4225], e = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b); return lerp(lerp(q(i, j), q(i + 1, j), e), lerp(q(i, j + 1), q(i + 1, j + 1), e), g); };
   for (let j = 0, k = 3; j < h; j++) for (let i = 0; i < w; i++, k += 4) { const n = vn(i / 34, j / 34) * .5 + vn(i / 13, j / 13) * .3 + vn(i / 5, j / 5) * .2; d.data[k] = 255 * clamp((n - .17 - .3 * Math.pow(j / h, 1.6)) * 22); }
@@ -3824,10 +3855,11 @@ function frame(now) {
 }
 /* Boot: build the world, then cast every sound, a slice at a time so the page keeps breathing. */
 const breathe = m => { bootFail(m); return new Promise(r => setTimeout(r, 12)); };
+for (const k in SYN) HANDS.ask('s', k, 0, SYN[k][0] * (SYN[k][1].s || 5) * .5, l => { BANK[k] = l; }, () => Array.from({ length: SYN[k][0] }, SYN[k][1])); for (let i = 1; i < VOICE.length; i++) HANDS.ask('v', VOICE[i], 0, 1, l => { BANK['say' + i] = l; }, () => [choirSpeak(VOICE[i])]);
 await breathe('Laying ninety years of ash…'); buildWorld(); await breathe('Counting sleepers…'); buildHollow(); await breathe('Winding up the giants…'); buildGiants(); for (const k in makers) { await breathe('Waking the ' + { Stalker: 'pack', Listener: 'towers', Mender: 'choirmen', Descant: 'birds', Bellwether: 'herd' }[k] + '…'); MOULD[k] = makers[k](); } eelRig = buildEel();
-{ const all = Object.keys(SYN); let t = performance.now(), n = 0; for (const k of all) { BANK[k] = Array.from({ length: SYN[k][0] }, SYN[k][1]); n++; if (performance.now() - t > 60) { await breathe('Teaching the valley to speak, ' + Math.round(n / all.length * 100) + '%'); t = performance.now(); } } for (let i = 1; i < VOICE.length; i++) { BANK['say' + i] = [choirSpeak(VOICE[i])]; await breathe('It is learning your name…'); } }
+await HANDS.done(n => 'Teaching the valley to speak, ' + n + '%'); platePaint();
 applyGfx(); buildCracks(); if (tripWaiting()) { $('tTrip').textContent = 'Your last trip is waiting. You are still out there.'; } document.body.classList.add('home', 'intro'); toHollow(); G.mode = 'title'; anim.stop(); P.x = HX; P.z = HZ - 2; P.yaw = 0; stepSky(0); titleCam(0); await breathe('Waking…'); { const all = [...Object.values(MOULD), eelRig].map(m => m.root); all.forEach(r => scene.add(r)); renderer.compile(scene, camera); all.forEach(r => scene.remove(r)); } last = performance.now(); requestAnimationFrame(frame); $('title').classList.add('on'); $('boot').style.opacity = 0; $('boot').style.pointerEvents = 'none'; setTimeout(() => $('boot').remove(), 700);
-window.ERODE = { veiled, dropped, drawMarks, ownsUp, silky, stepWorn, fitTools, SQ, sandAt, BONE, PLANES, stepSquall, LOCK, LK, HOLES, SHIPS, crust, crustKg, breakCrust, loadKg, stepSignal, stepRows, Refuser, farLoad, ROWS, RD, rowX, rowZ, wakeRef, stream, BORE, pitIn, spX, spZ, ARR, moon, farSave, stormD, BAYS, PIT, pitY, LMK, V3, glint, warnRing, glints, warnRings, sightLine, direct, castWorld, cells2, collide, tripSave, tripLoad, tripWaiting, applyGfx, gfx, wasteAt, atlas, pause, resume, groundMat, lifeMat, lifeTall, grassMat, unload, scatterLoot, noise, get tally() { return tal; }, tallyDo, TW, ODD, wantNow, panel, closePanel, S_: S, lifeAt, bloomU, stepLife, skyMat, LMK, movers, roadD, made, pro, proAt, Bellwether, wrecks2, eel, Undertow, Descant, ringBell, LAKE, SCAR, carry, spawnBig, holdGun, fitTools, downed, moveBody, collide, castWorld, cells2, ck, DROPS, mesaSpots, wreckSpots, mesa, WR, nav, things_: things, hauler, wardens, WARDENS, wave, lob, pad, readPad, subs, camera, updateCamera, audio, P, G, S, cam, stalkers, corpses, input, drops, things, stations, doors, hud, golem, anim, step, openRig, chooseRig, hurtPlayer, renderer, begin, deploy, toHollow, finish, SITES, act, panel, Stalker, Listener, Mender, Echo, spawnEcho, spawnBig, carry, stage, groundY, canSee, scene, post, sun, chunks, THREE, BANK, clearRun }; // for the console
+window.ERODE = { HANDS, veiled, dropped, drawMarks, ownsUp, silky, stepWorn, fitTools, SQ, sandAt, BONE, PLANES, stepSquall, LOCK, LK, HOLES, SHIPS, crust, crustKg, breakCrust, loadKg, stepSignal, stepRows, Refuser, farLoad, ROWS, RD, rowX, rowZ, wakeRef, stream, BORE, pitIn, spX, spZ, ARR, moon, farSave, stormD, BAYS, PIT, pitY, LMK, V3, glint, warnRing, glints, warnRings, sightLine, direct, castWorld, cells2, collide, tripSave, tripLoad, tripWaiting, applyGfx, gfx, wasteAt, atlas, pause, resume, groundMat, lifeMat, lifeTall, grassMat, unload, scatterLoot, noise, get tally() { return tal; }, tallyDo, TW, ODD, wantNow, panel, closePanel, S_: S, lifeAt, bloomU, stepLife, skyMat, LMK, movers, roadD, made, pro, proAt, Bellwether, wrecks2, eel, Undertow, Descant, ringBell, LAKE, SCAR, carry, spawnBig, holdGun, fitTools, downed, moveBody, collide, castWorld, cells2, ck, DROPS, mesaSpots, wreckSpots, mesa, WR, nav, things_: things, hauler, wardens, WARDENS, wave, lob, pad, readPad, subs, camera, updateCamera, audio, P, G, S, cam, stalkers, corpses, input, drops, things, stations, doors, hud, golem, anim, step, openRig, chooseRig, hurtPlayer, renderer, begin, deploy, toHollow, finish, SITES, act, panel, Stalker, Listener, Mender, Echo, spawnEcho, spawnBig, carry, stage, groundY, canSee, scene, post, sun, chunks, THREE, BANK, clearRun }; // for the console
 </script>
 </body>
 </html>

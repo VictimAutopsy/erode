@@ -1,3 +1,4 @@
+/*<W*/
 /* ---------- 3b. More voices for the first machines ---------- */
 SYN.howl = [2, mk(2.7, o => { const f = mr(128, 150); beast(o, 0, 2.6, (t, s) => f * (.72 + .62 * ss(0, .22, t) - .3 * ss(.66, 1, t) + .02 * Math.sin(s * 31)), VOW.u, VOW.o, { a: .16, r: .7, trem: 9, rough: .12, det: [1, 1.007, .502] }); addVoice(o, .1, 2.3, { f: (t, s) => f * 3 * (.72 + .62 * ss(0, .22, t) - .3 * ss(.66, 1, t)), form: () => [900, 1700, 3300], g: .22, a: .4, r: .8, breath: .4, q: 9 }); }, 1.4)];
 SYN.shake = [3, mk(.95, o => { for (let i = 0; i < 17; i++) { const t = i * .046 + mr(.01), k = Math.sin(Math.PI * (i + 1) / 18); addModal(o, t, mr(500, 1500) * (i & 1 ? 1 : 1.3), { g: .34 * k, d: .035, n: 7 }); addNoise(o, t, .04, { f0: mr(2400, 5200), m: 1, q: 1.5, g: .4 * k }); } addThump(o, .04, 90, 60, .1, .3); })];
@@ -8,3 +9,4 @@ SYN.lcreak = [3, mk(2.4, o => { const f = mr(58, 82); addVoice(o, 0, mr(1.6, 2.3
 SYN.lraise = [2, mk(1.35, o => { addVoice(o, 0, 1.2, { f: t => 62 + 150 * t * t, form: t => [420 + 700 * t, 1500 + 700 * t, 3100], g: .9, rough: .2, breath: .3, a: .12, r: .08, q: 7, det: [1, 1.5] }); addNoise(o, 0, 1.15, { f0: 700, f1: 3400, m: 1, q: 1.6, g: .45, a: .5, p: .3 }); for (let i = 0; i < 8; i++) addModal(o, .1 + i * .12, 300 + i * 34, { g: .14, d: .05, n: 7 }); }, 1.4)];
 SYN.mwarn = [2, mk(1.5, o => { [523, 494, 523, 494].forEach((f, i) => addModal(o, i * .19, f, { g: .5, d: .5, n: 3, spread: 2, hard: .25 })); addVoice(o, .1, 1.2, { f: t => 247 + 30 * t, form: t => mixV(VOW.u, VOW.i, t), g: .4, a: .4, r: .25, breath: .35, q: 9, det: [1, 1.03] }); })];
 SYN.msnip = [3, mk(.6, o => { let t = 0; for (let i = 0; i < 6; i++) { addModal(o, t, mr(1500, 2400), { g: .4, d: .025, n: 6 }); addNoise(o, t, .012, { f0: 5200, m: 1, g: .5 }); t += mr(.05, .11); } addVoice(o, .02, .4, { f: s => 430 + 180 * Math.sin(s * 9), form: () => [1100, 2400, 3900], g: .16, breath: .4, a: .05, r: .1, q: 6 }); })];
+/*W>*/

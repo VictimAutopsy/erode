@@ -8,6 +8,7 @@ for (const url of [...(window.desktop || window.bundled ? ['./three.module.min.j
 if (!THREE) { bootFail('Three.js could not be downloaded. Check the connection and reload.'); throw new Error('three.js unavailable'); }
 
 const { Vector3: V3, Color, Group, Mesh } = THREE;
+/*<W*/
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -27,6 +28,7 @@ function vn(x, y, p = 0) { // value noise; p = tile period (0 = none)
   return lerp(lerp(hash(x0, y0), hash(x1, y0), u), lerp(hash(x0, y1), hash(x1, y1), u), v);
 }
 const fbm = (x, y, o = 4, p = 0) => { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++) { s += a * vn(x, y, p); n += a; x *= 2; y *= 2; p *= 2; a *= .5; } return s / n; };
+/*W>*/
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('erode.' + k)) ?? d; } catch (e) { return d; } },
