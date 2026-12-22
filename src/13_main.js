@@ -18,11 +18,13 @@ addEventListener('keydown', e => {
 const quietSay = () => { if (hud.callT <= 0) say(P.quiet ? 'TREADING SOFTLY' : 'WALKING', '', .8, 'var(--bone)'); };
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') input.use = false; poll(); });
 function lock() { if (device === 'pad' || !el.requestPointerLock) return; try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* sandboxed: free mouse look still works */ } }
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === el; if (was && !locked && G.mode === 'play' && !padUnlock) pause(); padUnlock = false; });
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === el; lockT = performance.now(); if (was && !locked && G.mode === 'play' && !padUnlock) pause(); padUnlock = false; });
 el.addEventListener('contextmenu', e => e.preventDefault());
 el.addEventListener('pointerdown', e => { gesture(); setDevice('keys'); if (G.mode === 'title') return begin(); if (G.mode !== 'play') return; if (!locked) lock(); if (e.button === 0) input.fire = true; if (e.button === 2) act('strike'); });
+$('title').addEventListener('pointerdown', e => { e.preventDefault(); setDevice('keys'); begin(); });
 function turn(dx, dy, k) { if (G.mode !== 'play') return; cam.yaw -= dx * k * settings.sens; cam.pitch = clamp(cam.pitch + dy * k * settings.sens, -.5, .75); }
-addEventListener('pointermove', e => { if (device === 'pad') { if (Math.hypot(e.movementX, e.movementY) < 4) return; setDevice('keys'); } hud.mx = e.clientX / innerWidth; if (G.started && (locked || G.mode === 'play')) turn(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0024); });
+let lockT = 0, mvN = 0; // browsers report one bogus jump as the mouse locks, and now and then a spike
+addEventListener('pointermove', e => { const mv = Math.hypot(e.movementX, e.movementY), jump = performance.now() - lockT < 120 && mv > 40 || mv > 140 && mv > mvN * 6 + 60; mvN = mv; if (jump) return; if (device === 'pad') { if (Math.hypot(e.movementX, e.movementY) < 4) return; setDevice('keys'); } hud.mx = e.clientX / innerWidth; if (G.started && (locked || G.mode === 'play')) turn(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0024); });
 addEventListener('pointerup', e => { if (e.button === 0) input.fire = false; });
 /* Controller (standard mapping): sticks walk and look, RT fires, RB/X strike, A/LB lurch, Y rigs, Start pauses. */
 let device = 'keys'; const pad = { prev: [], x: 0, y: 0, lx: 0, ly: 0, rep: 0, seen: false, gp: null };
