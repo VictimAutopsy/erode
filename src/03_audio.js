@@ -17,6 +17,7 @@ class ErosionAudioEngine {
     /* rooms: an open valley with cliff echoes, and a riveted steel hall */
     const ir = (sec, dec, dark, taps) => { const n = Math.floor(sec * c.sampleRate), b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { const t = i / c.sampleRate, a = dark * Math.exp(-t * 1.5); y += a * ((Math.random() * 2 - 1) - y); d[i] = y * Math.exp(-t * dec) * Math.min(1, t * 60); } for (const [t, g] of taps) { const at = Math.floor((t + k * .013) * c.sampleRate); for (let i = 0; i < 1800 && at + i < n; i++) d[at + i] += (Math.random() * 2 - 1) * g * Math.exp(-i / 420); } } return b; };
     this.sends = [[ir(3.2, 1.9, .2, [[.19, .3], [.37, .22], [.66, .15], [1.1, .08]]), .5], [ir(1.9, 3, .55, [[.021, .5], [.043, .4], [.071, .3]]), .75]].map(([b, g]) => { const i = c.createGain(), v = c.createConvolver(), o = c.createGain(); v.buffer = b; o.gain.value = g; i.connect(v).connect(o).connect(this.world); i.gain.value = 0; return i; }); this.send = c.createGain(); this.sends.forEach(s => this.send.connect(s));
+    { const d = c.createDelay(1), f = c.createGain(), l = c.createBiquadFilter(), o = this.pitG = c.createGain(); d.delayTime.value = .43; f.gain.value = .46; l.type = 'lowpass'; l.frequency.value = 1900; o.gain.value = 0; this.send.connect(d); d.connect(l).connect(f).connect(d); l.connect(o).connect(this.world); } // the Borehole answers
     this.music = c.createGain(); this.music.gain.value = .55; this.music.connect(this.world); this.music.connect(this.send);
     const n = c.sampleRate * 3, nb = this.noise = c.createBuffer(1, n, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const cb = c.createBuffer(1, n, c.sampleRate), e = cb.getChannelData(0); let v = 0; for (let i = 0; i < n; i++) { if (Math.random() < .0007) v = mr(-1, 1); v *= .93; e[i] = v + (Math.random() - .5) * .05; }
@@ -34,6 +35,7 @@ class ErosionAudioEngine {
   }
   /* World position > pan, distance gain, and how well the ear on that side still hears it. */
   at(x, z, reach = 30) { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz) || 1, side = (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / d, q = side < 0 ? this.ear.l : this.ear.r; return { d, pan: side * this.width * Math.min(1, d / 3), gain: clamp(1 - d / reach) ** 1.7, hear: lerp(1, q, Math.min(1, Math.abs(side) * 1.6)) }; }
+  pit(k) { if (this.pitG && Math.abs((this.pitK || 0) - k) > .02) { this.pitK = k; this.pitG.gain.setTargetAtTime(k * 1.5, this.ctx.currentTime, .3); } }
   /* One voice. x,z place it in the world; without them it belongs to the brute. */
   play(k, { x, z, reach = 45, gain = .5, rate = 1, vary = .05, pan = 0, wet = .3, lp = 0, delay = 0, dest } = {}) {
     const bs = this.bufs[k]; if (!this.ctx || !bs || this.ctx.state !== 'running') return; const c = this.ctx, now = c.currentTime; let cut = lp || 18000; if (x !== undefined) { const s = this.at(x, z, reach); gain *= s.gain * s.hear; pan = s.pan; cut = Math.min(cut, 900 + 17000 * Math.pow(1 - clamp(s.d / reach), 1.6)); wet += .6 * clamp(s.d / reach); }

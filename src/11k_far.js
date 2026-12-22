@@ -24,9 +24,26 @@ function stepArray(dt, d) {
 }
 const lgy0 = groundY(ARR.s.x, ARR.s.z) - ARR.s.y;
 farStep.push({ s: ARR.s, f: stepArray });
-function farThings() { arrayThings(); G.toldArr = false; }
+/* The Borehole: the hammer, the dark, the echo, three chutes down and one skip up. */
+const pitLoud = (x, z) => pitIn(x, z) ? BORE.cover > 0 ? .3 : 2 : 1;
+function boreThings() {
+  for (const C of BORE.chutes) addThing({ kind: 'chute', x: C.x0, z: C.z0, g: new Group(), reach: 3, label: 'Slide down the ore chute', dur: .35, use() { P.zip = { slide: true, x0: P.x, y0: P.y, z0: P.z, x1: C.x1, y1: groundY(C.x1, C.z1), z1: C.z1, t: 0, dur: 1.25 }; audio.play('chute', { gain: .8, wet: .6 }); made(34); } });
+  addThing({ kind: 'skip', x: BORE.sk.x0, z: BORE.sk.z0, g: new Group(), reach: 3.4, get label() { return P.bag.cell ? 'Burn a cell to ride the ore skip up' : 'Look over the ore skip'; }, dur: .8, use() { const K = BORE.sk; if (BORE.skipT > 0) return; if (!P.bag.cell) return say('THE SKIP IS DEAD', 'One power cell would lift you to the rim. Everything would hear it.', 3.4); P.bag.cell--; P.zip = { slide: true, skip: true, x0: P.x, y0: P.y, z0: P.z, x1: K.x1, y1: groundY(K.x1, K.z1), z1: K.z1, t: 0, dur: 7 }; audio.play('winch', { gain: .8 }); made(95); say('GOING UP', '', 1.6, 'var(--amber)'); } });
+  BORE.t = 6; BORE.h = 1; BORE.phase = 'hang'; BORE.cover = 0; BORE.skipT = 0; G.toldBore = false;
+}
+function stepBore(dt, d) {
+  const F = -PITD, B = BORE, inn = pitIn(P.x, P.z); B.turn.rotation.y -= dt * .5; B.t -= dt; B.cover = Math.max(0, B.cover - dt);
+  if (B.phase === 'hang' && B.t < 0) { B.phase = 'fall'; B.t = .95; } else if (B.phase === 'fall') { B.h = Math.max(0, 1 - ((.95 - B.t) / .95) ** 2); if (B.t <= 0) { B.phase = 'rest'; B.t = 1.6; B.h = 0; B.cover = 3.4; audio.play('hammer', { x: B.s.x, z: B.s.z, reach: 210, gain: 1, wet: .9 }); const k = clamp(1.15 - Math.hypot(P.x - B.s.x, P.z - B.s.z, (P.y - B.s.y - F) * .5) / 100); cam.shake = Math.max(cam.shake, k); rumble(k, k * .5, 220); if (d < 110) { dust(B.s.x, B.s.y + F + 2, B.s.z, 24, 2.4, 9); spark(B.s.x, B.s.y + F + 3, B.s.z, 40, 9, 5); for (let i = 0; i < 10; i++) { const T = mr(.5, 2.8), x = B.s.x + spX(T, .2), z = B.s.z + spZ(T, .2); dust(x, groundY(x, z) + 3, z, 2, .8, 1.4); chunk(x, groundY(x, z) + 3, z, mr(.06, .2), mr(-1, 1), 0, mr(-1, 1), 0x5c4c44); } } if (inn && !S.sawHammer) { S.sawHammer = true; tell(['When the hammer falls, everything down here goes deaf for a breath.', 'I walk when it falls. I stand when it rises. It is almost like working together again.']); } } }
+  else if (B.phase === 'rest' && B.t < 0) { B.phase = 'lift'; B.t = 0; B.wn = 0; } else if (B.phase === 'lift') { B.h = Math.min(1, B.h + dt / 8); if ((B.wn -= dt) < 0) { B.wn = 2.1; audio.play('winch', { x: B.s.x, z: B.s.z, reach: 90, gain: .35 }); } if (B.h >= 1) { B.phase = 'hang'; B.t = 1.2; } } B.ham.position.y = F + 3.3 + B.h * 17;
+  const z = P.zip; if (z && z.skip) { B.skip.position.set(P.x - B.s.x, P.y - B.s.y - .5, P.z - B.s.z); if ((B.wn2 = (B.wn2 || 0) - dt) < 0) { B.wn2 = 1.9; audio.play('winch', { gain: .7 }); noise(P.x, P.z, 60); } B.skipT = 40; } else if (B.skipT > 0 && (B.skipT -= dt) < 20) { const k = ss(20, 4, B.skipT), K = B.sk; B.skip.position.set(lerp(K.x1, K.x0, k) - B.s.x, Math.max(lerp(groundY(K.x1, K.z1), groundY(K.x0, K.z0), k), groundY(lerp(K.x1, K.x0, k), lerp(K.z1, K.z0, k))) - B.s.y, lerp(K.z1, K.z0, k) - B.s.z); }
+  /* light: your own lamp, and the nearest one that still burns */
+  const dk = B.k; lamps[2].intensity = dk * 60; lamps[2].distance = 20; lamps[2].color.setHex(0xffd9a4); lamps[2].position.set(P.x + Math.sin(P.yaw) * 2.4, P.y + 3, P.z + Math.cos(P.yaw) * 2.4); if ((B.ln = (B.ln || 0) - dt) < 0 && d < 90) { B.ln = .3; let b = null, bd = 1e9; for (const l of B.lamps) { const q = Math.hypot(l[0] - P.x, l[1] - P.y - 2, l[2] - P.z); if (q < bd) { bd = q; b = l; } } if (b !== B.lit) { B.lit = b; B.li = 0; lamps[3].position.set(...b); } } B.li = damp(B.li || 0, 1, 5, dt); lamps[3].color.setHex(0xff9a3c); lamps[3].distance = 24; lamps[3].intensity = d < 80 ? 90 * B.li * (Math.sin(G.t * 31) * Math.sin(G.t * 7.3) > .75 ? .5 : 1) : 0;
+  if (inn && P.y < B.s.y - 6) { if (!G.toldBore) { G.toldBore = true; say('EVERY SOUND CARRIES TWICE AS FAR', 'Move when the hammer falls. The road down is the only road up.', 4.6, '#ffcf9a'); } if ((B.dr = (B.dr || 0) - dt) < 0) { B.dr = mr(.8, 3.5); const a = mr(TAU); audio.play('drip', { x: P.x + Math.cos(a) * 14, z: P.z + Math.sin(a) * 14, reach: 40, gain: .3, wet: 1 }); } }
+}
+farStep.push({ s: BORE.s, f: stepBore });
+function farThings() { boreThings(); arrayThings(); G.toldArr = false; }
 function stepFar(dt) {
-  stepMoon(dt); FARG.cull -= dt; for (const e of farStep) { const d = Math.hypot(P.x - e.s.x, P.z - e.s.z); if (FARG.cull < 0 && e.s.grp) e.s.grp.visible = d < 520; if (d < e.s.r + 150) e.f(dt, d); } if (FARG.cull < 0) FARG.cull = .5;
+  stepMoon(dt); FARG.cull -= dt; for (const e of farStep) { const d = Math.hypot(P.x - e.s.x, P.z - e.s.z); if (FARG.cull < 0 && e.s.grp) e.s.grp.visible = d < 520; if (d < e.s.r + 150) e.f(dt, d); } if (FARG.cull < 0) FARG.cull = .5; BORE.k = damp(BORE.k, pitIn(P.x, P.z) ? clamp((BORE.s.y - P.y - 2) / 17) : 0, 2.4, dt); audio.pit(BORE.k); if (BORE.k < .01 && Math.hypot(P.x - BORE.s.x, P.z - BORE.s.z) > BORE.s.r + 140) lamps[2].intensity = lamps[3].intensity = 0;
 }
 /* Kept with the trip. */
 const farSave = () => ({ arr: ARR.arms.map(a => a.on ? 1 : 0), moon: Math.round(moon.t) });

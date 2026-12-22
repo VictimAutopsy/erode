@@ -1,7 +1,7 @@
 /* ---------- 11j. A trip that waits for you. ----------
    While you are out, the trip is written down every so often and whenever the game closes. Starting the game again
    puts you back where you stood. What was hunting you has lost the trail, but the Choir is as awake as you left it. */
-const TRIP_G = ['t', 'kills', 'hits', 'shots', 'patches', 'threat', 'top', 'floor', 'towers', 'echoOut', 'huntT', 'region', 'seed', 'toldWet', 'toldGlass', 'toldArr'];
+const TRIP_G = ['t', 'kills', 'hits', 'shots', 'patches', 'threat', 'top', 'floor', 'towers', 'echoOut', 'huntT', 'region', 'seed', 'toldWet', 'toldGlass', 'toldArr', 'toldBore'];
 function tripSave() {
   if (G.place !== 'world' || !['play', 'pause', 'rig', 'atlas', 'panel'].includes(G.mode)) return false; const r1 = v => Math.round(v * 10) / 10;
   store.set('trip', { v: 1, at: Date.now(), g: TRIP_G.map(k => G[k]), p: [r1(P.x), r1(P.z), P.yaw, cam.yaw, cam.pitch, P.core, P.side], sub: IDS.map(id => { const s = subs.s[id]; return [s.base, s.patch, s.hold || 0].map(r1); }), bag: P.bag, back: P.back || null, hand: P.hand || null, shards: P.shards, wait: P.toolT, far: farSave(),

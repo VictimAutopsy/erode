@@ -66,7 +66,7 @@ function collide(o, r) {
 }
 /* Walk with slopes: too steep to climb means slide along the foot of it. Going down is always allowed. */
 function moveBody(o, dx, dz, r) {
-  const n = Math.hypot(dx, dz); if (n > 1e-5) { const h = groundY(o.x, o.z), e = .8, steep = (a, b) => (groundY(o.x + a * e, o.z + b * e) - h) / e > 1.15;
+  const n = Math.hypot(dx, dz); if (n > 1e-5) { const h = groundY(o.x, o.z), e = .8, wild = o !== P && G.place === 'world' && Math.hypot(o.x - PIT.x, o.z - PIT.z) < PIT.R + 6, steep = (a, b) => !wild && (groundY(o.x + a * e, o.z + b * e) - h) / e > 1.15;
     if (steep(dx / n, dz / n)) { const gx = groundY(o.x + .6, o.z) - h, gz = groundY(o.x, o.z + .6) - h, l = Math.hypot(gx, gz) || 1, k = Math.max(0, (dx * gx + dz * gz) / l); dx -= gx / l * k * 1.05; dz -= gz / l * k * 1.05; const q = Math.hypot(dx, dz); if (q < 1e-5 || steep(dx / q, dz / q)) dx = dz = 0; } o.x += dx; o.z += dz; } collide(o, r);
 }
 /* Distance along a ray to the first solid, and optionally to the ground. */
@@ -202,7 +202,7 @@ class Site {
   track(x, z, len, vert) { for (const s of [-1, 1]) this.m.add(box(vert ? .14 : len, .16, vert ? len : .14, INK.steel), x + (vert ? s * .8 : 0), .14, z + (vert ? 0 : s * .8)); for (let i = 0; i < len / 1.6; i++) { const o = -len / 2 + i * 1.6; this.m.add(box(vert ? 2.6 : .3, .1, vert ? .3 : 2.6, 0x5a4b42), x + (vert ? 0 : o), .06, z + (vert ? o : 0), 0, R(-.05, .05)); } return this; }
   /* Opens only once the danger stage reaches `lv`. */
   gate(x, z, w, vert, lv) { const m = new Mesh(prep(new THREE.BoxGeometry(vert ? .5 : w, 4.8, vert ? w : .5, 1, 1, 1), INK.iron, .5), ironMat); m.castShadow = true; m.position.set(x, 2.4, z); this.g.add(m); const l = new Mesh(new THREE.BoxGeometry(vert ? .56 : w * .6, .12, vert ? w * .6 : .56), glowR); l.position.y = .9; m.add(l); doors.push({ m, l, lv, x: this.s.x + x, z: this.s.z + z, open: 0, mk: () => this.solid(x, z, vert ? .7 : w, vert ? w : .7, 4.8), col: null }); return this; }
-  done() { furnish(this); for (const [k, m] of [['d', groundMat], ['m', this.s.n === '' ? ironMat : siteIron], ['c', rockMat], ['a', glowA], ['r', glowR], ...Object.entries(wallMats)]) if (this[k].l.length) { const o = this[k].mesh(m, this.g); if (wallUV[k]) faceUV(o.geometry, wallUV[k]); if (k === 'a' || k === 'r') o.castShadow = false; } }
+  done() { furnish(this); for (const [k, m] of [['d', groundMat], ['m', this.s.n === '' || this.s.clean ? ironMat : siteIron], ['c', rockMat], ['a', glowA], ['r', glowR], ...Object.entries(wallMats)]) if (this[k].l.length) { const o = this[k].mesh(m, this.g); if (wallUV[k]) faceUV(o.geometry, wallUV[k]); if (k === 'a' || k === 'r') o.castShadow = false; } }
 }
 const pits = [], lavaU = { t: { value: 0 } };
 function buildFoundry(q) { // No. 4: a cast house 24 x 68 m with side aisles, two ladle pits and a blast furnace that never went out
