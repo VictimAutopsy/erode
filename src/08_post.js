@@ -12,7 +12,7 @@ const post = (() => {
       p=.5+(p-.5)*(1.+optic*.05*(r-.15));float ca=(.0016+optic*.013+flash*.009)*(.25+r*2.6);vec2 o=normalize(c+1e-5)*ca;
       vec3 k=vec3(texture2D(s,p+o).r,texture2D(s,p).g,texture2D(s,p-o).b);k+=texture2D(b1,p).rgb*.5+texture2D(b2,p).rgb*.55;
       k+=band*side*vec3(.1,.22,.2)*h(vec2(floor(u.x*220.),row+tk))*(optic+flash*.35);
-      k*=1.42;k=aces(k);float g=dot(k,vec3(.3,.59,.11));k=mix(k,mix(vec3(.05,.03,.16),mix(vec3(.55,.12,.4),vec3(1.,.8,.35),smoothstep(.35,.9,g)),smoothstep(.02,.4,g)),heat*.72);k=mix(vec3(g),k,1.-.5*optic);k=pow(max(k,0.),vec3(1.05,1.06,1.05));
+      k*=1.42;k=aces(k);float g=dot(k,vec3(.3,.59,.11));k=mix(k,mix(vec3(.05,.03,.16),mix(vec3(.55,.12,.4),vec3(1.,.8,.35),smoothstep(.35,.9,g)),smoothstep(.02,.4,g)),heat*.72);k=mix(vec3(g),k,1.-.5*optic);{float lm=dot(k,vec3(.3,.59,.11));k=mix(k,k*vec3(.86,1.03,.88)+vec3(0.,.004,.001),(1.-smoothstep(.0,.5,lm))*.8*(1.-heat));k=mix(vec3(lm),k,mix(1.,.9,smoothstep(.25,.0,abs(k.r-k.b-.28))));}k=pow(max(k,0.),vec3(1.05,1.06,1.05));
       float d=length(c*vec2(mix(1.,asp,.35),1.));k*=1.-smoothstep(mix(.42,.2,optic),mix(1.02,.62,optic),d)*mix(.72,.985,optic);
       k*=1.-fl*.32;k=pow(max(k,0.),vec3(1./2.2));k+=(h(u*vec2(913.,517.)+fract(t))-.5)*(.03+.05*optic+flash*.18);gl_FragColor=vec4(k,1.);}`, { s: { value: main.texture }, b1: { value: b.texture }, b2: { value: d.texture }, t: { value: 0 }, optic: { value: 0 }, flash: { value: 0 }, fl: { value: 0 }, asp: { value: 1 }, heat: { value: 0 } });
   const go = (m, tgt, src, x, y) => { if (src) { m.uniforms.s.value = src.texture; m.uniforms.px.value.set(x, y); } q.material = m; renderer.setRenderTarget(tgt); renderer.render(cs, cc); };
