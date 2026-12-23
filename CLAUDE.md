@@ -31,6 +31,7 @@ It ships three ways from the same source:
     xvfb-run -a node tests/el.js <out>/out/ERODE-linux <new folder>      # the real program; also elt, el3, el4
     ERODE_APP=<out>/out/ERODE-linux xvfb-run -a node tests/upt.js        # the updater against a stand-in server
     xvfb-run -a node tests/real.js <out>/out/ERODE-linux pause           # a real update; also start, broken
+    xvfb-run -a node tests/live.js <out>/out/ERODE-linux same            # the real program and the real address; also fetch
     node tests/send.js                 # rehearsal of tools/send.sh
 
 - All of `src/` is **joined in file name order into one module**. Names are shared by every file: a new global must be new
