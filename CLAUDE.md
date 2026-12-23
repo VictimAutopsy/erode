@@ -24,7 +24,7 @@ It ships three ways from the same source:
 ## Working on it
 
     bash build.sh                      # src/ -> index.html, with a syntax check
-    bash tests/all.sh                  # every check, about five minutes; needs Playwright with Chromium
+    bash tests/all.sh                  # every check, about fifteen minutes; needs Playwright with Chromium
     node tests/start.js <folder>       # does what is in that folder start, for real
     bash web/build.sh <out>            # the browser version
     bash desktop/build.sh <out>        # both desktop versions; fetches Electron into <out> the first time (280 MB)

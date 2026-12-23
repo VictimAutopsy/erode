@@ -14,8 +14,8 @@ const rainMs = (() => {
   /* Landing: on whatever is highest there, and on him. */
   const land = make(1400, `void main(){u=position.xy;vec3 f=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);float n=t/(.26+.2*sd.w)+sd.z*31.,id=floor(n),a=n-id,s=.7+.6*fract(sd.w*17.);vec2 r=vec2(h1(id+sd.x*517.),h1(id*1.7+sd.y*331.));vec3 p;int b=int(sd.x*46.);bool on=fract(sd.w*37.3)<k;
     if(b<6){vec4 q=bp[b];vec2 e=(r-.5)*2.;p=q.xyz+vec3(e.x,-.6*dot(e,e),e.y)*q.w;on=on&&q.w>.01&&fract(sd.y*7.)<.6;s*=.7;}else{const float R=13.;vec2 o=cameraPosition.xz+f.xz*R*.55;p.xz=o+mod(r*2.*R-o,2.*R)-R;p.y=roof(p.xz);on=on&&p.y<cameraPosition.y+3.;}
-    float d=distance(p,cameraPosition),w0=.07*s,w=max(w0,d*px*1.6);c.rgb=c0*1.6+lampAt(p)*.6;c.a=.8*(1.-a)*pow(w0/w,.9)*smoothstep(15.,8.,d)*smoothstep(.6,1.6,d);vec3 x=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));u.x*=1.2;gl_Position=on?projectionMatrix*viewMatrix*vec4(p+x*w*1.2*position.x+vec3(0.,w*1.5*position.y-.01,0.),1.):vec4(2.,2.,2.,1.);u=vec2(u.x,u.y+a*4.);}`,
-    'float a=floor(u.y*.25*100.)*.01;float y=fract(u.y),x=u.x;a=clamp((u.y-y)*.25,0.,1.);float e=0.;for(int i=0;i<4;i++){float g=(float(i)-1.5)*.62;vec2 q=vec2(g*(.35+a),4.*a*(1.-a)*(.95-.35*abs(g)));e+=smoothstep(.2,.05,length(vec2(x,y)-q));}e+=smoothstep(.13,.0,abs(length(vec2(x,y*3.6))-.25-a*.75))*.5;gl_FragColor=vec4(c.rgb,c.a*min(e,1.));');
+    float d=distance(p,cameraPosition),w0=.07*s,w=max(w0,d*px*1.6);c.rgb=c0*1.6+lampAt(p)*.6;c.a=.8*(1.-a)*pow(w0/w,.9)*smoothstep(15.,8.,d)*smoothstep(.6,1.6,d);vec3 x=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));gl_Position=on?projectionMatrix*viewMatrix*vec4(p+x*w*1.2*position.x+vec3(0.,w*1.5*position.y-.01,0.),1.):vec4(2.,2.,2.,1.);u=vec2(u.x*1.2+4.*floor(h1(id*3.1+sd.z*77.)*32.),u.y*.998+floor(a*60.));}`, /* packed: which splash it is, and how far on */
+    'float q=floor((u.x+2.)*.25),x=u.x-q*4.,y=fract(u.y),a=floor(u.y)/60.,e=smoothstep(.16+.6*a,0.,abs(x))*smoothstep(.3*(1.-a),0.,y)*.55*(1.-a);for(int i=0;i<4;i++){vec3 h=fract(sin(vec3(q,q+.37,q+.71)*(float(i)*17.3+12.9))*vec3(43.76,97.31,61.13));float b=clamp(a*1.3-.3*h.z,0.,1.);e+=smoothstep(.05+.07*h.z,.02,length(vec2(x-(h.x-.5)*(.25+1.7*b),y-4.*b*(1.-b)*(.3+.62*h.y))))*step(.001,b);}gl_FragColor=vec4(c.rgb,c.a*min(e,1.));');
   return { fall, land, N };
 })();
 const BODYW = [['head', 0, .42, .02, .2], ['sh_l', 0, .3, 0, .26], ['sh_r', 0, .3, 0, .26], ['torso', 0, 1.22, -.2, .3], ['el_l', 0, 0, 0, .14], ['el_r', 0, 0, 0, .14]]; // where it lands on him
@@ -31,7 +31,7 @@ function stepRain(dt) {
   R.ov = damp(R.ov, on ? lerp(1, .2, thin) : soon ? .85 : 0, on || soon ? .17 : .09, dt);
   R.k = damp(R.k, on ? ss(0, .07, u) * lerp(.84 + .16 * Math.sin(G.t * .31), .34, thin) * (1 - ss(.9, 1, u)) : 0, 1.1, dt); if (!on && R.k < .004) R.k = 0;
   const dry = CLK.key === 'sun' ? 1 : .55; R.wet = clamp(R.wet + (R.k > .04 ? R.k * dt / 11 : -dry * dt / 130)); R.pud = clamp(R.pud + (R.k > .04 ? R.k * dt / 34 : -dry * dt / 260));
-  { const fresh = on ? thin : 1 - ss(8, 30, R.past), day = ss(1.5, 5, e), calm = 1 - ss(.1, .4, st); R.bow = damp(R.bow, Math.max(fresh * day, S.wardens.length > 3 ? .6 * day : 0, e < -9 ? fresh * .11 * CLK.moon : 0) * calm, .4, dt); }
+  { const fresh = on ? thin : 1 - ss(8, 30, R.past), day = ss(1.5, 5, e), calm = 1 - ss(.1, .4, st); R.bow = damp(R.bow, Math.max(fresh * day, S.wardens.length > 3 ? .6 * day : 0) * calm, .4, dt); }
   AIR.wt.set(R.wet, R.pud, R.k, G.t % 1000);
   const see = R.k > .01; rainMs.fall.visible = rainMs.land.visible = see;
   if (see) {
