@@ -1,0 +1,27 @@
+{
+ "v": 1,
+ "n": 3,
+ "shell": 1,
+ "notes": [
+  "The map is no longer a page. Press View, or Tab on the keyboard, and his eye throws the valley on the ground beside him.",
+  "It only shows the land he has seen. The further you walk, the more of it appears.",
+  "Move it, turn it, look closer, and set a mark to walk to.",
+  "It works at home too, so you can plan a trip before you leave.",
+  "He no longer sinks into the ground on hills, near cliffs and indoors."
+ ],
+ "at": "fc6bf4d5a25ef65b62dcd6acb5a21adc567e99b2",
+ "files": {
+  "icon.png": {
+   "bytes": 344655,
+   "sha256": "7b0343305889d4e8116f06264dfe57be884c79f4b3d660a158a853d3ff1af1d6"
+  },
+  "index.html": {
+   "bytes": 1240227,
+   "sha256": "cfaa285add2963219914f87c600d510e4c0472f4668ff0dcf7e03397ac0624fd"
+  },
+  "three.module.min.js": {
+   "bytes": 691648,
+   "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  }
+ }
+}
