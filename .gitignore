@@ -5,3 +5,4 @@ tests/base/
 node_modules/
 *.zip
 *.tar.xz
+tests/ui/
