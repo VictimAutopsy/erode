@@ -79,11 +79,29 @@ It ships three ways from the same source:
 - Look at pictures of what you changed, at Deck size and at 3840 × 2160: `tests/pair.js` draws the same view at both.
 - `tools/look/` keeps the game running and takes pictures from any place in it in a second or two; its README says how.
 
+## Things that cost time to find out
+
+- Files are joined in C order: `11_play` < `11b…` < `11ba_` < `11bb_` < `11c_` < `11ca_` … `11cf_` < `11d_`. Search for a new global name over all of `src/` first.
+- Anything that moves needs a material that does not read its place in the world: `ironMat`, `armorMat`, or `worked()` without `alt` and without `dusty`. Otherwise its rust swims.
+- `NODRAW=1` answers helpers with empty meshes: the game must cope, and nothing solid may depend on a helper's result.
+- Ground under a roof needs `rd = (1, 0, 0, 1)`: then it is trodden earth and gravel, without sand. Local x is to the left when looking along z.
+- A collider with `hc = .01` is not seen by the camera; 0 counts as not set.
+- More than three games at once do not start in time on four processors: those failures are not the game's.
+
+## Still open with the owner
+
+- How many frames a second at Cinder Row, by day and at night with the lamp on? Asked with version 6.
+- Whether to let people choose the hour when they leave, at the cart. Don't build it without a yes.
+- New maps at the end of the fourth tunnel, the owner's own idea: propose what the first one could be before building it.
+- There is an old copy of the game as an artifact in the owner's Claude account. Only bring it up to date when they say they are done testing.
+- OpenGame: a browser build exists (`web/build.sh`) and passed its checker. Nothing is uploaded there without asking.
+
 ## Sending a new version to installed games
 
 1. Raise `VERSION` in `src/00_version.js` and add a few plain lines about what is new to `NEWS`.
 2. Build, run the checks, commit.
-3. `ERODE_APP=<out>/out/ERODE-linux bash tools/send.sh`. It refuses anything that is not committed, not newer, or does not start, in a browser and in the real program;
+3. `ERODE_APP=<out>/out/ERODE-linux bash tools/send.sh`, with a program that has an **older** game inside (build it from a clone at `59c770f`, the download people have): with the new one
+   inside there is nothing to fetch and it says no. It refuses anything that is not committed, not newer, or does not start, in a browser and in the real program;
    then it puts the files in `update/` on `main`, and checks that a game can really fetch them.
 
 While it loads, the game has to say something at least every 45 seconds (`breathe`, `stillAt`), or the program takes it for broken and goes back a version. Version 4 made
