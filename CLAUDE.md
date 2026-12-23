@@ -34,6 +34,7 @@ It ships three ways from the same source:
     xvfb-run -a node tests/live.js <out>/out/ERODE-linux same            # the real program and the real address; also fetch
     xvfb-run -a node tests/carry.js <out>/out/ERODE-linux                # a new download in the place of an old one: is everything kept
     bash tests/startfile.sh <out>/out/ERODE-linux                        # ERODE.sh, as an ordinary person on four kinds of computer
+    WINE=<wine 11> xvfb-run -a node tests/win.js <out>/out/ERODE-windows # the Windows program, under Wine; also real
     node tests/send.js                 # rehearsal of tools/send.sh
 
 - All of `src/` is **joined in file name order into one module**. Names are shared by every file: a new global must be new
@@ -56,7 +57,11 @@ It ships three ways from the same source:
 Installed games look at `update/latest.json` each time they start, fetch what changed, check every file's fingerprint, and go back to
 the version before if a new one does not start twice. Only the game is replaced, never the program around it. A version that needs a
 newer program (`main.js`, `preload.js`, `update.js`) raises `SHELL` in both `src/00_version.js` and `desktop/update.js`: people then
-have to download the whole thing once more, so avoid it.
+have to download the whole thing once more, so avoid it. The download people have is the program of commit `59c770f` with version 1 of the
+game inside, so the first start fetches the newest: a screen that stays on version 1 means that updates do not arrive there.
+
+The program asks in two ways (`ways` in `desktop/main.js`): Node's first on Linux, Chromium's first elsewhere, because too old a copy of a
+system library on Linux ends the whole program at Chromium's first secure connection. What it did is in `erode.log`, next to the saves.
 
 This repository can be read by anyone. Nothing private goes in it: no names, addresses, keys or passwords.
 
