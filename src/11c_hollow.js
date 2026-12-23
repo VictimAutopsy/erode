@@ -105,8 +105,8 @@ function seeFolk() {
 }
 /* What they are lit by: blue for sleep, amber for her, warm once they are awake; dark and iced over where the power did not last. */
 function lightPods() {
-  const h = new Color(), k = S.power > 0 ? 1 : .55; for (const p of PODS) { const c = HOME.lamp[p.i], lit = p.i === 40 || p.rank < S.sleepers - 1; p.on = lit && S.woke !== 1; if (S.woke === 1) c.setRGB(1.1, .7, .36); else if (!lit) c.setRGB(.05, .03, .03); else if (p.i === 40) c.setRGB(k, .62 * k, .26 * k); else c.setRGB(.42 * k, 1.02 * k, 1.16 * k); for (const m of [HOME.back, HOME.glass]) m.setColorAt(p.i, c); HOME.hood.setColorAt(p.i, lit || S.woke === 1 ? h.copy(c).multiplyScalar(2.2) : h.setRGB(.5, .04, .02)); }
-  for (const m of [HOME.back, HOME.glass, HOME.hood]) m.instanceColor.needsUpdate = true; HOME.glass.visible = S.woke !== 1; HOME.key = ''; reactor.material.uniforms.k.value = .35 + .75 * Math.min(1, S.power / 6);
+  const h = new Color(), k = S.power > 0 ? 1 : .55; for (const p of PODS) { const c = HOME.lamp[p.i], lit = p.i === 40 || p.rank < S.sleepers - 1; p.on = lit && S.woke !== 1; if (S.woke === 1) c.setRGB(1.1, .7, .36); else if (!lit) c.setRGB(.05, .03, .03); else if (p.i === 40) c.setRGB(k, .62 * k, .26 * k); else c.setRGB(.42 * k, 1.02 * k, 1.16 * k); for (const m of [HOME.back, HOME.glass]) m.setColorAt(p.i, c); HOME.hood.setColorAt(p.i, lit || S.woke === 1 ? h.copy(c).multiplyScalar(1.5) : h.setRGB(.5, .04, .02)); }
+  for (const m of [HOME.back, HOME.glass, HOME.hood]) m.instanceColor.needsUpdate = true; HOME.glass.visible = S.woke !== 1; HOME.key = ''; GLOW.stale = true; reactor.material.uniforms.k.value = .35 + .75 * Math.min(1, S.power / 6);
 }
 /* The floor: flags round her and down the middle, a duct that takes the power past every pod, five steps, and in the hall poured slabs with room for the rails. What he walks on has its top exactly where homeY says. */
 function layFloor(q) {
@@ -147,8 +147,8 @@ function buildRibs(q) {
   { const m = up.mesh(ironMat, q.g); m.castShadow = false; faceUV(m.geometry, .34); }
   /* the fan that still turns in the shaft, and cuts up the light */
   const f = HOME.fan = new Group(), k = new Kit(), g = new Group(), y = 13.7; g.position.set(SHAFT.px + SHAFT.x * y, y, SHAFT.pz + SHAFT.z * y); g.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(SHAFT.x, 1, SHAFT.z).normalize()); q.g.add(g); g.add(f);
-  k.add(lathe([[.05, -.3], [.24, -.26], [.3, -.1], [.3, .12], [.2, .2], [.05, .24]], 18, INK.dark)); for (let i = 0; i < 5; i++) { const b = shell([[-.1, .28], [.12, .28], [.36, 1.96], [-.3, 2.02]], { d: .03, bev: .008, color: pick2([INK.rust, INK.iron]), seg: .4 }); b.rotateX(-X90 - .0).rotateY(0); const m = new THREE.Matrix4().makeRotationZ(.42); b.applyMatrix4(m); k.add(b, 0, 0, 0, 0, i / 5 * TAU, 0); } const m = k.mesh(ironMat, f); m.castShadow = true;
-  const st = new Kit(); st.add(torus(2.12, .05, INK.iron, TAU, 40, 6), 0, 0, 0, X90); for (let i = 0; i < 3; i++) st.add(box(4.7, .1, .12, INK.rust), 0, -.42, 0, 0, i * 1.047, 0); st.add(cylS(.2, .5, INK.plate, 14), 0, -.55, 0); const e = st.mesh(ironMat, g); e.castShadow = true;
+  k.add(lathe([[.05, -.3], [.24, -.26], [.3, -.1], [.3, .12], [.2, .2], [.05, .24]], 18, INK.dark)); for (let i = 0; i < 4; i++) { const b = shell([[-.07, .28], [.09, .28], [.17, 1.86], [-.17, 1.9]], { d: .03, bev: .008, color: pick2([INK.rust, INK.iron]), seg: .4 }); b.rotateX(-X90 - .0).rotateY(0); const m = new THREE.Matrix4().makeRotationZ(.42); b.applyMatrix4(m); k.add(b, 0, 0, 0, 0, i / 4 * TAU, 0); } const m = k.mesh(ironMat, f); m.castShadow = true;
+  const st = new Kit(); st.add(torus(2.12, .05, INK.iron, TAU, 40, 6), 0, 0, 0, X90); for (let i = 0; i < 2; i++) st.add(box(4.7, .1, .07, INK.rust), 0, -.42, 0, 0, i * X90, 0); st.add(cylS(.2, .5, INK.plate, 14), 0, -.55, 0); const e = st.mesh(ironMat, g); e.castShadow = true;
 }
 /* What keeps them warm. Somebody mended it with a kettle. */
 function buildReactor(q) {
@@ -161,7 +161,7 @@ function buildReactor(q) {
     q.m.add(slab(1.5, 1.1, .5, { color: INK.plate, cut: .1 }), 0, .85, 3.35, -.5).add(disc(.16, .06, INK.yellow, 16), -.4, 1.35, 3.38, 1.05).add(disc(.16, .06, INK.steel, 16), 0, 1.35, 3.38, 1.05); q.a.add(box(.3, .04, .12, 0xffffff), .42, 1.36, 3.44, -.5);
     /* the kettle, still in it */ q.m.add(lathe([[.13, 0], [.17, .02], [.18, .1], [.13, .2], [.07, .23], [.075, .25], [.02, .29], [.001, .3]], 18, INK.copper), 1.62, 1.12, 2.05).add(tube([[1.76, 1.2, 2.15], [1.86, 1.28, 2.2], [1.88, 1.4, 2.22]], .022, INK.copper, 5)).add(torus(.13, .013, INK.dark, Math.PI, 12, 5), 1.62, 1.32, 2.05, 0, .6).add(tube([[1.88, 1.4, 2.22], [1.9, 1.7, 2.1], [1.5, 1.9, 1.5]], .016, INK.steel, 6));
     /* its head: pipes to both sides that run on over the upper row, and what comes back */ for (const s of [-1, 1]) q.m.add(tube([[s * 1.9, 6.5, .9], [s * 3.4, 6.9, 1.7], [s * 4.9, 7.36, 2.5], [s * 6.34, 7.36, 3.02]], .16, INK.copper, 14)).add(tube([[s * 2.1, 6, 1.2], [s * 3.9, 6.4, 1.4], [s * 5.4, 7.1, 2.1], [s * 6.5, 7.14, 2.66]], .12, INK.dark, 14)).add(disc(.3, .14, INK.iron, 18), s * 2, 6.52, .95, 0, 0, s * X90).add(slab(.8, 1.5, .5, { cut: .1, color: INK.plate }), s * 3.7, .9, 1.7, 0, -s * .5).add(disc(.14, .05, INK.yellow, 14), s * 3.62, 1.2, 1.98, X90, 0, s * .5);
-    for (let i = 0; i < 10; i++) { const a = (i - 4.5) * .3, c = Math.cos(a), s = Math.sin(a); if (Math.abs(i - 4.5) < 1) continue; q.m.add(hose([[s * 2.6, .6, c * 2.6], [s * 3.2, .16, c * 3.3], [s * 4.1, .06, c * 4.2], [s * 4.6 + s, .04, 5 + c * .2]], i % 3 ? .06 : .1, i % 4 === 1 ? INK.rust : INK.dark)); } });
+    for (let i = 0; i < 10; i++) { const a = (i - 4.5) * .3, c = Math.cos(a), s = Math.sin(a); if (Math.abs(i - 4.5) < 1) continue; const b = Math.PI - a * .42, X = Math.sin(b) * 12.55, Z = NAVZ + Math.cos(b) * 12.55 + 24.9; q.m.add(hose([[s * 2.6, .6, c * 2.6], [s * 3.2, .14, c * 3.3], [lerp(s * 3.6, X, .5), .05, lerp(c * 3.7, Z, .5)], [X, .06, Z - .25], [X, -.05, Z]], i % 3 ? .06 : .1, i % 4 === 1 ? INK.rust : INK.dark, 14)); } });
   q.post(0, -24.9, 3.1, 7); for (const x of [-.5, 0, .5]) q.post(x, -21.6, .55, 1.4); for (const s of [-1, 1]) q.post(s * 3.7, -23.2, .6, 2.6);
 }
 /* The bench and the place to remember, each in a nook of the hall, turned to its middle. Built with the front toward -z, then turned. */
@@ -182,7 +182,7 @@ function homeStations() {
   st(0, -7.2, 2.3, 'Look at pod 41', () => tell([S.shards.includes(6) ? 'Ilse Maren. She taught the machines to sing. She is asleep.' : 'The name plate has been scratched off. The scratches fit your fingers.']));
 }
 function buildHollow() {
-  rnd = mulberry(41); const q = HOME.q = new Site({ x: HX, z: HZ, y: 0 }); buildCave(q); layFloor(q); buildPods(q); buildGallery(q); buildRibs(q); buildReactor(q); buildNooks(q); buildShelves(q); q.done(); homeStations();
+  rnd = mulberry(41); const q = HOME.q = new Site({ x: HX, z: HZ, y: 0 }); buildCave(q); layFloor(q); buildPods(q); buildGallery(q); buildRibs(q); buildReactor(q); buildNooks(q); buildShelves(q); buildBeam(q); q.done(); caveEnv(); homeStations();
 }
 /* Every frame at home, whatever else goes on: the water moves, the fan turns, and only who can be seen is drawn. */
 function stepHome(dt) { podU.t.value = performance.now() / 1000; if (HOME.fan && !settings.calm) HOME.fan.rotation.y += dt * .5; seeFolk(); }

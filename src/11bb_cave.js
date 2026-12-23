@@ -23,9 +23,9 @@ function caveA(x, y, z) {
   if (z > 8) { a = sminD(a, nookD(x, y, z, -13.9, 22.55, 0, 1.9, 3.6, 5.5, .9), .8); for (const [u, v, w] of NOOKS) a = sminD(a, nookD(x, y, z, u, v, w, 4.1, 3.9, 2.4, 1.1), 1.1); a = sminD(a, mouthD(x, y, z, 2.75, 5.5, 2.6), .7); }
   return a;
 }
-/* What must stay free, whatever the rock does: the ring of the pods, the reactor's end, the nooks, the rails. */
+/* What must stay free, whatever the rock does: the ring of the pods, the air shaft, the reactor's end, the nooks, the rails. */
 function caveF(x, y, z) {
-  let a = roundD(Math.hypot(x, z - NAVZ), y, 17, 7.6, 2.6); a = sminD(a, roundD(Math.hypot(x, z + 25.4), y, 5.6, 9.2, 2), .5);
+  let a = roundD(Math.hypot(x, z - NAVZ), y, 17, 7.6, 2.6); if (y > 8) a = sminD(a, Math.max(Math.hypot(x - SHAFT.px - SHAFT.x * y, z - SHAFT.pz - SHAFT.z * y) * .92 - 1.95, 9.5 - y), .6); a = sminD(a, roundD(Math.hypot(x, z + 25.4), y, 5.6, 9.2, 2), .5);
   if (z > 6) { a = sminD(a, roundD(Math.hypot(x, z - HALZ), y, 13, 6.6, 2.2), .8); a = Math.min(a, nookD(x, y, z, -13.4, 22.55, 0, 1.75, 3.35, 4.95, .5)); for (const [u, v, w] of NOOKS) a = Math.min(a, nookD(x, y, z, u, v, w, 3.5, 3.5, 1.8, .6)); a = Math.min(a, mouthD(x, y, z, 2.45, 5.1, 2.4)); }
   return a;
 }
@@ -63,7 +63,7 @@ function shapeOf(kind, a, b, weight, attr, then) {
 }
 /* The rock itself, and what of it stops him: rings of posts behind the face of the wall. */
 function buildCave(q) {
-  const c = { low: .42, auto: .32, medium: .32 }[settings.gfx] || (ROCKF.n > 1 ? .24 : .28), geo = shapeOf('cave', c, 0, 12, [['position', 3], ['normal', 4, 1], ['color', 4, 1], ['lf', 1]], g => { g.setAttribute('rd', new THREE.BufferAttribute(new Uint8Array(g.attributes.lf.count * 4), 4)); /* only what lies round the shaft can throw the daylight's shadow: a small list of its own */
+  const c = { low: .42, auto: .32, medium: .32 }[settings.gfx] || (ROCKF.n > 1 ? .24 : .28), geo = shapeOf('cave', c, 0, 12, [['position', 3], ['normal', 4, 1], ['color', 4, 1], ['lf', 1]], g => { const rd = new Uint8Array(g.attributes.lf.count * 4); for (let i = 0; i < rd.length; i += 4) rd[i] = 1; g.setAttribute('rd', new THREE.BufferAttribute(rd, 4)); /* only what lies round the shaft can throw the daylight's shadow: a small list of its own */
     const P = g.attributes.position.array, I = g.index.array, K = []; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, y = P[a + 1]; if (y > 6 && Math.hypot(P[a] - SHAFT.x * y, P[a + 2] - SHAFT.pz - SHAFT.z * y) < 6.6) K.push(I[i], I[i + 1], I[i + 2]); } rim.setAttribute('position', g.attributes.position); rim.setIndex(new THREE.BufferAttribute(new Uint32Array(K), 1)); rim.boundingSphere = new THREE.Sphere(new V3(SHAFT.x * 13, 13, SHAFT.pz + SHAFT.z * 13), 12); });
   const rock = new Mesh(geo, groundMat); rock.receiveShadow = true; q.g.add(rock); const rim = new THREE.BufferGeometry(); rim.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); rim.boundingSphere = new THREE.Sphere(new V3(), 1); const shade = new Mesh(rim, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); shade.castShadow = true; q.g.add(shade);
   const seen = [], ring = (cx, cz, y) => { for (let a = 0; a < TAU; a += .035) { const s = Math.sin(a), k = Math.cos(a); let r = 4, d = 0; for (; r < 24; r += Math.max(.05, d * .7)) { d = caveD(cx + s * r, y, cz + k * r); if (d < .06) break; } const x = cx + s * r, z = cz + k * r; if (r >= 24 || seen.some(([u, v]) => (u - x) ** 2 + (v - z) ** 2 < 1)) continue; seen.push([x, z]); addCol({ x: HX + cx + s * (r + 2.35), z: HZ + cz + k * (r + 2.35), r: 2.5, y: -2, h: 11 }); } };

@@ -168,7 +168,11 @@ const strata = s => {
         vec2 hz=wN.xz/max(length(wN.xz),.05);float bY=bedY(sp);vec4 v4=texture2D(nT,vec2((sp.x*.8+sp.z*.62)*.017,sp.y*.0024)),v5=texture2D(nT,vec2((sp.x*-.62+sp.z*.8)*.071,sp.y*.006));float bd=bedd(bY),ld=ledge(bY);
         vec3 R=vC*A.rgb*(.6+.52*bd+.24*ld)*(1.-.42*smoothstep(.52,.8,v4.r*.5+v5.g*.5));R=mix(R,R*vec3(1.08,.95,.82),smoothstep(.45,.75,bd));R=mix(R,dot(R,vec3(.3,.59,.11))*vec3(1.05,1.,.9),.3);R*=1.12;
         float up=smoothstep(.45,.86,wN.y+.24*t.y),ms=m1.g*.42+(v5.r*.6+v4.g*.4)*.42+(A.a-.4)*.8+smoothstep(.1,.6,wN.y)*.22+vl*.13+bl*.2-dead*.6,mh=smoothstep(.66,.84,ms+(m3.g-.5)*.2);R=mix(R,mix(vec3(.015,.026,.012),vec3(.04,.052,.022),A.a),mh*.84);
-        float du=stone*up*smoothstep(.25,.6,m3.b*.5+m2.g*.5+up*.3);if(du>.01){lay(0.,1./2.8,q,qx,qy,fr);float k=over(nA.a,A.a,du);R=mix(R,vC*nA.rgb*1.08,k);t=mix(t,vec3(nB.x,0.,nB.y),k);B=mix(B,nB,k);A.a=mix(A.a,nA.a,k);}
+        float du=stone*up*smoothstep(.25,.6,m3.b*.5+m2.g*.5+up*.3);if(du>.01&&rd4.x<.5){lay(0.,1./2.8,q,qx,qy,fr);float k=over(nA.a,A.a,du);R=mix(R,vC*nA.rgb*1.08,k);t=mix(t,vec3(nB.x,0.,nB.y),k);B=mix(B,nB,k);A.a=mix(A.a,nA.a,k);}
+        if(du>.01&&rd4.x>.5){ /* under ground (rd.x is 1) nothing blows about: earth trodden hard, gravel, places that never dry, and moss where daylight gets */
+          lay(2.,1./2.1,q,qx,qy,fr);vec4 e=nA,h=nB;float g=1.,cl=smoothstep(.56,.68,m2.g*.4+m3.r*.6),wt=smoothstep(.5,.62,m2.b*.3+mid*.25+m3.g*.45);if(cl>.01){lay(1.,1./2.6,q,qx,qy,fr);g=1.-over(nA.a,e.a,cl);e=mix(nA,e,g);h=mix(nB,h,g);}vec3 E=vC*e.rgb*mix(vec3(.5,.42,.35),vec3(.56,.48,.41),g)*mix(1.,.45,wt);h.z=mix(h.z,.16+.35*g,wt);
+          if(vl>.02){lay(5.,1./1.7,q,qx,qy,fr);float m=over(nA.a,e.a,smoothstep(.3,.75,vl+(m3.g-.5)*.7));E=mix(E,mix(vec3(.014,.03,.012),vec3(.036,.058,.022),m2.a)*nA.rgb,m*.9);h=mix(h,nB,m);e.a=mix(e.a,nA.a,m);}
+          float k=over(e.a,A.a,du*smoothstep(.2,.46,m3.b*.3+m2.r*.35+m3.r*.35)*1.3);R=mix(R*.72,E,k);t=mix(t,vec3(h.x,0.,h.y),k);B=mix(B,h,k);A.a=mix(A.a,e.a,k);}
         float k=max(stone,over(A.a,H,steep));C=mix(C,R,k);rt=mix(rt,t*1.25,k);gR=mix(gR,B.z,k);gO=mix(gO,B.w,k);}
       if(airWt.y>.004&&steep<.4&&stone<.5&&dc<120.){ /* after rain, water stands where it is low and flat */
         float lo=m3.g*.5+m2.b*.32+m1.g*.18+(.5-H)*.22,pu=smoothstep(0.,.03+fw*.5,lo-mix(.74,.52,airWt.y))*smoothstep(.987,.997,wN.y)*smoothstep(.5,.85,airOpen(sp+vec3(0.,1.2,0.)))*smoothstep(120.,70.,dc);

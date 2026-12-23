@@ -20,7 +20,7 @@ function topMap() { // what is overhead
 }
 /* Before a picture is drawn: is there anything new to see? */
 function lightMaps(dt) {
-  const w = G.place === 'world' && P.x < 1500, g = gfx(); AIR.sd.w = w && g.sky ? 1 : 0; AIR.ls.w = w && g.wide ? 1 : 0; AIR.ls.z = w && LM.hs ? 1 : 0; if (!w) { LM.fx = LM.tx = 1e9; return; }
+  const w = G.place === 'world' && P.x < 1500, g = gfx(); AIR.sd.w = w && g.sky ? 1 : 0; AIR.ls.w = w && g.wide ? 1 : 0; AIR.ls.z = w && LM.hs ? 1 : 0; if (!w) { LM.fx = LM.tx = 1e9; if (G.place === 'hollow') homeLight(); return; } GLOW.on = false;
   { const c = LM.ld.dot(LIGHT); if (LM.fx > 1e8) { if (c < .99997) landShade(); } else if (LM.go) { if (LM.go.next().done) LM.go = null; } else if (c < .99996) LM.go = shadeLand(); } /* half a degree on */ LM.ft += dt; LM.tt += dt; const n = world.children.length, late = n !== LM.n;
   const t = Math.hypot(P.x - LM.tx, P.z - LM.tz), f = Math.hypot(P.x - LM.fx, P.z - LM.fz), T = g.sky && (t > 9 || Math.abs(P.y - 24 - LM.ty) > 14 || late && LM.tt > 1.2 || LM.tt > 25), F = g.wide && (f > 26 || late && LM.ft > 1.5 || LM.ft > 30 || LM.ft > 10 && LM.fl.dot(LIGHT) < .99999); if (T && (t >= f * .4 || !F || t > 60)) { topMap(); if (f > 80 && F) farMap(); } else if (F) farMap(); if (late && LM.ft < 1 && LM.tt < 1) LM.n = n;
 }
