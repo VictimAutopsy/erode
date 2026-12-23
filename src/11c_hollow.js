@@ -106,7 +106,7 @@ function seeFolk() {
 /* What they are lit by: blue for sleep, amber for her, warm once they are awake; dark and iced over where the power did not last. */
 function lightPods() {
   const h = new Color(), k = S.power > 0 ? 1 : .55; for (const p of PODS) { const c = HOME.lamp[p.i], lit = p.i === 40 || p.rank < S.sleepers - 1; p.on = lit && S.woke !== 1; if (S.woke === 1) c.setRGB(1.1, .7, .36); else if (!lit) c.setRGB(.05, .03, .03); else if (p.i === 40) c.setRGB(k, .62 * k, .26 * k); else c.setRGB(.42 * k, 1.02 * k, 1.16 * k); for (const m of [HOME.back, HOME.glass]) m.setColorAt(p.i, c); HOME.hood.setColorAt(p.i, lit || S.woke === 1 ? h.copy(c).multiplyScalar(1.5) : h.setRGB(.5, .04, .02)); }
-  for (const m of [HOME.back, HOME.glass, HOME.hood]) m.instanceColor.needsUpdate = true; HOME.glass.visible = S.woke !== 1; HOME.key = ''; GLOW.stale = true; reactor.material.uniforms.k.value = .35 + .75 * Math.min(1, S.power / 6);
+  for (const m of [HOME.back, HOME.glass, HOME.hood]) m.instanceColor.needsUpdate = true; HOME.glass.visible = S.woke !== 1; HOME.key = ''; leftNow(); GLOW.stale = true; reactor.material.uniforms.k.value = .35 + .75 * Math.min(1, S.power / 6);
 }
 /* The floor: flags round her and down the middle, a duct that takes the power past every pod, five steps, and in the hall poured slabs with room for the rails. What he walks on has its top exactly where homeY says. */
 function layFloor(q) {
@@ -179,10 +179,11 @@ function buildNooks(q) {
 function homeStations() {
   const st = (x, z, reach, label, use, y = homeY(x, z)) => stations.push({ x: HX + x, z: HZ + z, y, reach, label, dur: .15, use }), nook = n => { const [x, z, a] = NOOKS[n]; return spun(x, z, a + Math.PI, 0, -1.55); };
   st(...nook(0), 3.4, 'Use the workbench', () => panel('bench')); st(...nook(1), 3.2, 'Remember', () => panel('memory')); st(0, -19.9, 3, 'Tend the reactor', () => panel('reactor')); st(0, HALZ, 4.4, 'Take the cart', () => panel('cart')); st(SHX + 2.5, SHZ, 3.4, 'Choose what you take along', () => openLoad());
-  st(0, -7.2, 2.3, 'Look at pod 41', () => tell([S.shards.includes(6) ? 'Ilse Maren. She taught the machines to sing. She is asleep.' : 'The name plate has been scratched off. The scratches fit your fingers.']));
+  let n41 = 0; st(0, -6, 2.3, 'Look at pod 41', () => tell([[S.shards.includes(6) ? 'Ilse Maren. She taught the machines to sing. She is asleep.' : 'The name plate has been scratched off. The scratches fit your fingers.'], ['There are mirrors in the old air shaft. Somebody set them one by one, until the sun reached the floor.'], [S.wardens.length ? 'Most of the garden is wire. More of it is real than there used to be.' : 'The flowers are wire and washers. One of them is not. You water it every day.']][n41++ % 3]));
+  leftStations(st);
 }
 function buildHollow() {
-  rnd = mulberry(41); const q = HOME.q = new Site({ x: HX, z: HZ, y: 0 }); buildCave(q); layFloor(q); buildPods(q); buildGallery(q); buildRibs(q); buildReactor(q); buildNooks(q); buildShelves(q); buildBeam(q); buildRails(q); q.done(); caveEnv(); homeStations();
+  rnd = mulberry(41); const q = HOME.q = new Site({ x: HX, z: HZ, y: 0 }); buildCave(q); layFloor(q); buildPods(q); buildGallery(q); buildRibs(q); buildReactor(q); buildNooks(q); buildShelves(q); buildBeam(q); buildLeft(q); buildRails(q); q.done(); caveEnv(); homeStations();
 }
 /* Every frame at home, whatever else goes on: the water moves, the fan turns, and only who can be seen is drawn. */
-function stepHome(dt) { podU.t.value = performance.now() / 1000; if (HOME.fan && !settings.calm) HOME.fan.rotation.y += dt * .5; seeFolk(); stepRails(dt); }
+function stepHome(dt) { podU.t.value = performance.now() / 1000; if (HOME.fan && !settings.calm) HOME.fan.rotation.y += dt * .5; seeFolk(); stepRails(dt); stepLeft(dt); }
