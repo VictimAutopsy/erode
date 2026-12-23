@@ -1,4 +1,5 @@
 /* Which version this is, and what came with it. Each one sent out gets the next number and a few plain lines here (see tools/send.sh). */
-const VERSION = 1, SHELL = 1, NEWS = { // SHELL: the desktop program it needs (desktop/update.js); raise it only when an older one cannot run this
+const VERSION = 2, SHELL = 1, NEWS = { // SHELL: the desktop program it needs (desktop/update.js); raise it only when an older one cannot run this
+  2: ['Closing the game in the middle of a trip no longer muddles the shelves: what he comes home with is counted right.'],
   1: ['The game now fetches new versions by itself. You never have to download it again.', 'Press B, or I on the keyboard, to see and sort everything he carries.', 'Sharper on a bigger screen, and you can choose the resolution yourself on the pause screen.', 'The loot is different on every trip.']
 };
