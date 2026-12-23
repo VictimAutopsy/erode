@@ -2,7 +2,7 @@
    0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 L3, 11 R3, 12-15 D-pad up/down/left/right, 16 home.
    Sources: a pad the browser knows (standard), a raw pad (guessed, or taught by the player), or keys and clicks that
    a layout like Steam's sends in place of a pad (taught by the player). */
-let device = 'keys'; const pad = { prev: [], x: 0, y: 0, rep: 0, seen: false, gp: null, id: '', kind: '', blocked: false, at: -1e9, trig: {} };
+let device = 'keys'; const pad = { prev: [], x: 0, y: 0, rep: 0, bT: -1, yT: -1, seen: false, gp: null, id: '', kind: '', blocked: false, at: -1e9, trig: {} };
 const vp = { on: false, key: {}, st: {} }; // a pad made of key presses
 settings.pads ||= {}; settings.keypad ||= null; settings.prompts ||= 'auto';
 const useKeypad = m => { settings.keypad = m; vp.key = m || {}; vp.st = {}; vp.on = !!m && Object.keys(m).length > 0; }; useKeypad(settings.keypad);
@@ -32,7 +32,7 @@ function padList() { let l = []; pad.blocked = false; try { l = navigator.getGam
 function pickPad() { const l = padList().map(g => ({ g, q: normPad(g) })), rank = { taught: 3, standard: 2, guess: 1 }; l.sort((a, b) => (live(b.q) - live(a.q)) * 4 + rank[b.q.kind] - rank[a.q.kind]); if (!l.length) return null; const cur = l.find(o => o.g.index === pad.idx); if (cur && !(live(l[0].q) && !live(cur.q))) return cur; pad.idx = l[0].g.index; pad.prev = l[0].q.buttons.map(v => v > .4); return l[0]; }
 function keyPad() { const s = vp.st, v = k => s[k] ? 1 : 0, B = []; for (let i = 0; i < 17; i++) B.push(v(i)); return { g: null, q: { kind: 'keys', buttons: B, axes: [v('lx+') - v('lx-'), v('ly+') - v('ly-'), v('rx+') - v('rx-'), v('ry+') - v('ry-')] } }; }
 
-const HINT = { keys: { hollow: '<b>WASD</b> walk, <b>mouse</b> look, <b>E</b> use what you stand by', world: '<b>Right click</b> aim, <b>left click</b> fire, <b>F</b> strike, <b>Shift</b> run, <b>C</b> tread softly, <b>Space</b> lurch, <b>R</b> repair, <b>B</b> beacon home, <b>Tab</b> map' }, pad: { hollow: '<b>Left stick</b> walk, <b>right stick</b> look, <b>X</b> use what you stand by', world: '<b>LT</b> aim, <b>RT</b> fire, <b>RB</b> strike, <b>L3</b> run, <b>R3</b> tread softly, <b>A</b> lurch, <b>Y</b> repair, <b>D-pad down</b> beacon home, <b>View</b> map' } };
+const HINT = { keys: { hollow: '<b>WASD</b> walk, <b>mouse</b> look, <b>E</b> use what you stand by, <b>I</b> what you take along', world: '<b>Right click</b> aim, <b>left click</b> fire, <b>F</b> strike, <b>Shift</b> run, <b>C</b> tread softly, <b>Space</b> lurch, <b>R</b> repair, <b>B</b> beacon home, <b>I</b> load, <b>Tab</b> map' }, pad: { hollow: '<b>Left stick</b> walk, <b>right stick</b> look, <b>X</b> use what you stand by, <b>B</b> what you take along', world: '<b>LT</b> aim, <b>RT</b> fire, <b>RB</b> strike, <b>L3</b> run, <b>R3</b> tread softly, <b>A</b> lurch, <b>Y</b> repair, <b>D-pad down</b> beacon home, <b>B</b> load, <b>View</b> map' } };
 const hintHTML = () => padPrompts() ? lab(HINT.pad[G.place]) : HINT.keys[G.place];
 function hint(t = 12) { $('hint').innerHTML = hintHTML(); $('hint').style.opacity = 1; G.hintT = t; }
 let padUnlock = false;
@@ -52,23 +52,28 @@ function readPad(dt) {
     if (G.mode === 'title') { if (hit(3)) openPadset(); else if (any) begin(); }
     else if (G.mode === 'play') {
       input.x = mx; input.y = -my; const c = v => v * Math.abs(v) ** .7, slow = padFocus(); const lk = settings.sens * slow * lookK(); cam.yaw -= c(rx) * dt * 3.3 * lk; cam.pitch = clamp(cam.pitch + c(ry) * dt * 2.1 * lk, -.5, .75); if (settings.aimToggle ? hit(6) : down(6) !== input.aim) aimDown(settings.aimToggle || down(6)); input.fire = down(7);
-      if (hit(5)) act('strike'); if (hit(2)) { if (!struggle()) { if (near) input.use = true; else act('strike'); } } if (!down(2)) input.use = false; if (hit(0)) act('dash'); if (hit(11)) { if (P.ads > .5) swapSide(); else { P.quiet = !P.quiet; quietSay(); } } if (hit(10)) { if (input.aim) P.braceT = !P.braceT; else { input.run = !P.sprint; P.sprint = false; } } if (!mx && !my) input.run = false; for (const [b, a] of [[1, 'drop'], [3, 'rig'], [4, 'grapple'], [8, 'map'], [12, 'thermal'], [13, 'beacon'], [14, 'decoy'], [15, 'cannon']]) if (hit(b)) { act(a); if (G.mode !== 'play') break; } if (hit(9) && G.mode === 'play') pause();
-    } else padMenu(dt, hit, down, mx, my);
+      if (hit(5)) act('strike'); if (hit(2)) { if (!struggle()) { if (near) input.use = true; else act('strike'); } } if (!down(2)) input.use = false; if (hit(0)) act('dash'); if (hit(11)) { if (P.ads > .5) swapSide(); else { P.quiet = !P.quiet; quietSay(); } } if (hit(10)) { if (input.aim) P.braceT = !P.braceT; else { input.run = !P.sprint; P.sprint = false; } } if (!mx && !my) input.run = false; 
+      /* B: a tap shows what you carry, holding it drops something in a hurry. Y: a tap patches, holding it changes weapon when there is a second one. */
+      if (hit(1)) pad.bT = 0; if (pad.bT >= 0) { if (!down(1)) { pad.bT = -1; act('load'); } else if ((pad.bT += dt) > .38) { pad.bT = -1; act('drop'); } }
+      if (hit(3)) { if (spares().length) pad.yT = 0; else act('rig'); } if (pad.yT >= 0) { if (!down(3)) { pad.yT = -1; act('rig'); } else if ((pad.yT += dt) > .3) { pad.yT = -1; act('swap'); } }
+      if (G.mode === 'play') for (const [b, a] of [[4, 'grapple'], [8, 'map'], [12, 'thermal'], [13, 'beacon'], [14, 'decoy'], [15, 'cannon']]) if (hit(b)) { act(a); if (G.mode !== 'play') break; } if (hit(9) && G.mode === 'play') pause();
+    } else { pad.bT = pad.yT = -1; if (G.mode === 'load') loadPad(dt, hit, down, mx, my, rx, ry); else padMenu(dt, hit, down, mx, my); }
   } pad.prev = q.buttons.map((b, i) => down(i));
 }
 /* Sticks are coarser than a mouse: slow the view over a target and ease onto it while firing. */
 function padTarget() { if (!settings.aimHelp) return null; let best = null, s = lerp(.3, .16, P.ads); for (const e of stalkers) { if (e.dead || (e.state === 'prowl' && Math.hypot(e.x - P.x, e.z - P.z) > 24)) continue; const c0 = e.center(0), pts = [[c0.x, c0.y, c0.z]]; if (P.ads > .5) for (const h of weakOf(e)) pts.push(h); for (const c of pts) { const dx = c[0] - camera.position.x, dz = c[2] - camera.position.z, d = Math.hypot(dx, dz); if (d > 34 + 40 * P.ads) continue; const y = angDiff(cam.yaw, Math.atan2(-dx, -dz)), p = Math.atan2(camera.position.y - c[1], d) - cam.pitch - upTilt(), q = Math.abs(y) + Math.abs(p) * P.ads + d * .003 * (1 - P.ads); if (q < s) { s = q; best = { y, p }; } } } return best; }
 const padFocus = () => { const t = padTarget(); return t && Math.hypot(t.y, t.p) < lerp(.13, .05, P.ads) ? .55 : 1; };
 function assist(dt) { if (device !== 'pad' || !input.fire && !(P.snap > 0 && input.aim)) return; const t = padTarget(), k = Math.min(1, dt * (P.snap > 0 && input.aim ? 11 : lerp(3.2, 1.4, P.ads))); if (t) { cam.yaw += t.y * k; cam.pitch += t.p * k; } }
-const menuItems = () => { const p = document.querySelector('.panel.on'); return p ? [...p.querySelectorAll('button:not(:disabled),input')].filter(e => e.offsetParent !== null) : []; };
+const menuItems = () => { const p = document.querySelector('.panel.on'); return p ? [...p.querySelectorAll('button:not(:disabled):not(.act),input')].filter(e => e.offsetParent !== null) : []; };
 function menuMove(dx, dy) { // D-pad, stick or arrow keys move the focus
   const items = menuItems(); if (!items.length) return; let cur = document.activeElement; if (!items.includes(cur)) { cur = items.find(e => e.classList.contains('go')) || items[0]; cur.focus(); return; }
   if (dx && cur.type === 'range') { cur.value = +cur.value + dx * (+cur.step || .1); cur.dispatchEvent(new Event('input')); return; }
   const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9; for (const e of items) { if (e === cur) continue; const b = e.getBoundingClientRect(), x = b.left + b.width / 2 - ax, y = b.top + b.height / 2 - ay, f = x * dx + y * dy, o = Math.abs(x * dy) + Math.abs(y * dx), k = dx ? 2 : .6; if (f < 6 || (dx > 0 && b.left < a.right - 6) || (dx < 0 && b.right > a.left + 6)) continue; if (f + o * k < bs) { bs = f + o * k; best = e; } } if (best) { audio.ui(); best.focus(); best.scrollIntoView({ block: 'nearest' }); }
 }
+function padNav(dt, down, mx, my) { const dx = (down(15) || mx > .6 ? 1 : 0) - (down(14) || mx < -.6 ? 1 : 0), dy = (down(13) || my > .6 ? 1 : 0) - (down(12) || my < -.6 ? 1 : 0); if (!dx && !dy) pad.rep = 0; else if ((pad.rep -= dt) <= 0) { pad.rep = pad.held ? .13 : .34; pad.held = true; menuMove(dx, dy); } if (!dx && !dy) pad.held = false; }
 function padMenu(dt, hit, down, mx, my) { // A chooses, B backs out
   const items = menuItems(); if (!items.length) { if (hit(1) || hit(9)) back(); return; } if (!items.includes(document.activeElement)) (items.find(e => e.classList.contains('go')) || items[0]).focus();
-  const dx = (down(15) || mx > .6 ? 1 : 0) - (down(14) || mx < -.6 ? 1 : 0), dy = (down(13) || my > .6 ? 1 : 0) - (down(12) || my < -.6 ? 1 : 0); if (!dx && !dy) pad.rep = 0; else if ((pad.rep -= dt) <= 0) { pad.rep = pad.held ? .13 : .34; pad.held = true; menuMove(dx, dy); } if (!dx && !dy) pad.held = false;
+  padNav(dt, down, mx, my); if (G.mode === 'atlas' && (hit(4) || hit(5))) return loadTab();
   if (hit(0)) { audio.ui('uiOk'); document.activeElement.click(); } else if (hit(1) || (hit(3) && G.mode === 'rig') || (hit(8) && G.mode === 'atlas') || (hit(9) && G.mode === 'pause')) back();
 }
 /* Without pointer lock, the mouse stops at the window edge, so the edge keeps turning. */

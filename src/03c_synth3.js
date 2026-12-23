@@ -28,3 +28,6 @@ SYN.knockback = [3, mk(1.3, o => { addThump(o, 0, 170, 86, .05, .8, 1.6); addMod
 SYN.heartkick = [1, mk(3, o => { for (const [t, g] of [[0, 1.3], [.26, .9], [1.05, 1], [1.3, .7]]) { addThump(o, t, 120, 38, .08, g, 2.2); addNoise(o, t, .12, { f0: 1600, f1: 300, g: .3 * g, p: 2 }); } addNoise(o, .1, 2.4, { f0: 120, f1: 2200, m: 1, q: 1.4, g: .35, a: 1.2, p: .8 }); addModal(o, .02, 208, { g: .5, d: 2, n: 9 }); })];
 SYN.drillbite = [2, mk(.7, o => { addNoise(o, 0, .6, { f0: 900, f1: 2600, m: 1, q: 3, g: .9, a: .02, p: 1.2, flut: .9 }); for (let i = 0; i < 22; i++) addModal(o, i * .024, mr(620, 1900), { g: .16, d: .05, n: 5 }); addThump(o, 0, 150, 60, .05, .7, 1.8); })];
 /*W>*/
+/* Something small hooked on at the hip, and something put down with care. */
+SYN.clasp = [3, mk(.4, o => { addNoise(o, 0, .05, { f0: 1300, f1: 2400, m: 1, q: 1.6, g: .3, a: .02 }); addModal(o, .05, mr(980, 1120), { g: .5, d: .045, n: 8 }); addNoise(o, .05, .02, { f0: 5200, m: 1, g: .8 }); addModal(o, .12, mr(420, 470), { g: .35, d: .07, n: 9 }); addThump(o, .12, 150, 80, .04, .35); })];
+SYN.setdown = [3, mk(.6, o => { addNoise(o, 0, .16, { f0: 900, f1: 320, g: .5, a: .03 }); addThump(o, .05, 84, 44, .09, .7); addModal(o, .06, mr(170, 200), { g: .3, d: .11, n: 8 }); addModal(o, .2, mr(300, 340), { g: .12, d: .08, n: 7 }); })];
