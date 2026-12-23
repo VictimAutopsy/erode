@@ -44,6 +44,10 @@ It ships three ways from the same source:
   order, so it can only use what is inside those marks.
 - Saves are `localStorage` keys that start with `erode.`, through `store.get` and `store.set`. Old saves must keep working.
 - Sizes on screen: `--z` (words and menus) and `--y` (marks, never under 1) follow the size of the window; `uiZ`, `uiY` in code.
+- **The map** is a hologram his eye throws on the ground (the owner's idea, after the map in The Division's first demo), not a page. It shows
+  only land he has walked (`knownMap`, 8 m squares, kept as `erode.known`); relays he silences unveil what they watched. A new place needs
+  nothing: its small copy is made from the real building (`shrunk`). `mapD` must stay the same sums as the shaders in `11t`. While it is
+  open the world runs at 4 %, and a blow or a grab ends it. `tests/holo.js` guards it (`keys`, `pad`, `known`, `spots`).
 - `window.ERODE` hands the insides to the tests. `NODRAW=1` runs a test without drawing, which is many times faster.
 - Look at pictures of what you changed, at Deck size and at 3840 × 2160: `tests/pair.js` draws the same view at both.
 
@@ -75,5 +79,6 @@ This repository can be read by anyone. Nothing private goes in it: no names, add
 | `07`–`08` | particles, automatic resolution, the picture after it is drawn (glow, grade, sharpening) |
 | `09`–`10` | the player, aiming, the common machines, warnings before an attack |
 | `11` | what can be found and carried, the big machines, Tally, saved trips, the load screen, shelves |
+| `11s`, `11t`, `11u` | the map: what he has seen, the picture made of light, how it is thrown and used |
 | `12` | HUD, controllers, full screen, new versions |
 | `13` | input, the flow of a run, the main loop |

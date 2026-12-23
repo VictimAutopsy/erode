@@ -41,6 +41,7 @@ const mapMat = (o, un = {}) => new THREE.ShaderMaterial({ uniforms: { ...HU, ...
       float yl=length((w-you.xy)*k),yp=fract(t*.42);c+=pale*you.w*(ring(yl,.03+yp*.5,.004)*(1.-yp)*.9);
       vec2 pq=(w-pt.xy)*k;float pl=length(pq),pa=atan(pq.y,pq.x);c+=pale*pt.w*ring(pl,pt.z,.0065)*step(.18,abs(fract(pa/1.5708+t*.03)-.5))*1.1;
       float ml=length((w-mark.xy)*k);c+=pale*mark.w*(ring(ml,.085,.007)+ring(ml,.085+.2*fract(t*.6),.004)*(1.-fract(t*.6)))*1.2;
+      if(mark.w*you.w>0.){vec2 ab=mark.xy-you.xy;float L=length(ab),h2=clamp(dot(w-you.xy,ab)/(L*L),0.,1.),dl=length(w-you.xy-ab*h2)*k,al=h2*L*k,aw=fwidth(dl);c+=pale*(1.-smoothstep(.007,.007+aw*1.3,dl))*smoothstep(.38,.46,abs(fract(al*4.-t*.6)-.5)*2.)*smoothstep(.14,.24,al)*smoothstep(.1,.14,L*k-al)*.75;}
       c+=am*1.5*exp(-wv*6.)+am*(1.-smoothstep(0.,.02,1.-r))*.5;
       float a=mix(.52,.66,is)*smoothstep(0.,.05,1.-r)*smoothstep(0.,.25,wv);gl_FragColor=vec4(c*smoothstep(0.,.02,1.-r)*(1.-bad.y*.25*hs(vec2(floor(t*17.),1.))),a);}` }), 51);
 }
