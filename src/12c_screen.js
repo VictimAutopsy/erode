@@ -31,7 +31,7 @@ for (const n of ['mousedown', 'mouseup', 'auxclick', 'pointerdown', 'pointerup']
 for (const n of ['contextmenu', 'dragstart', 'selectstart', 'gesturestart']) addEventListener(n, e => e.preventDefault(), true);
 addEventListener('wheel', e => { if (e.ctrlKey || !document.querySelector('.panel.on')) e.preventDefault(); }, { passive: false, capture: true });
 /* If something still gets through, the browser asks before it throws a trip away. */
-addEventListener('beforeunload', e => { if (!DESK && G.place === 'world' && ['play', 'pause', 'rig', 'panel', 'atlas', 'load'].includes(G.mode)) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (!DESK && G.place === 'world' && ['play', 'pause', 'rig', 'panel', 'atlas', 'load', 'ride'].includes(G.mode)) { e.preventDefault(); e.returnValue = ''; } });
 /* Menus are cut from the same painted steel as everything else. */
 const platePaint = () => { try { const c = document.createElement('canvas'), x = c.getContext('2d'); const n = c.width = c.height = uiZ * (devicePixelRatio || 1) > 1.35 ? 1024 : 384; x.drawImage(texArmor.map.image, 0, 0, n, n); document.documentElement.style.setProperty('--plate', `url(${c.toDataURL('image/jpeg', .72)})`); } catch (e) { /* plain is fine */ } }; // once the paint has arrived
 /* The name is being eaten from the bottom up. */

@@ -182,7 +182,7 @@ function homeStations() {
   st(0, -7.2, 2.3, 'Look at pod 41', () => tell([S.shards.includes(6) ? 'Ilse Maren. She taught the machines to sing. She is asleep.' : 'The name plate has been scratched off. The scratches fit your fingers.']));
 }
 function buildHollow() {
-  rnd = mulberry(41); const q = HOME.q = new Site({ x: HX, z: HZ, y: 0 }); buildCave(q); layFloor(q); buildPods(q); buildGallery(q); buildRibs(q); buildReactor(q); buildNooks(q); buildShelves(q); buildBeam(q); q.done(); caveEnv(); homeStations();
+  rnd = mulberry(41); const q = HOME.q = new Site({ x: HX, z: HZ, y: 0 }); buildCave(q); layFloor(q); buildPods(q); buildGallery(q); buildRibs(q); buildReactor(q); buildNooks(q); buildShelves(q); buildBeam(q); buildRails(q); q.done(); caveEnv(); homeStations();
 }
 /* Every frame at home, whatever else goes on: the water moves, the fan turns, and only who can be seen is drawn. */
-function stepHome(dt) { podU.t.value = performance.now() / 1000; if (HOME.fan && !settings.calm) HOME.fan.rotation.y += dt * .5; seeFolk(); }
+function stepHome(dt) { podU.t.value = performance.now() / 1000; if (HOME.fan && !settings.calm) HOME.fan.rotation.y += dt * .5; seeFolk(); stepRails(dt); }

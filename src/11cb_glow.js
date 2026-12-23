@@ -2,7 +2,7 @@
    Daylight falls down the old air shaft onto the floor by pod 41, and nowhere else: that is the sun of three.js, kept inside the shaft.
    Everything that glows (forty pods, lanterns, bulbs, signs) and what the rock throws back is summed on a grid of places a metre apart
    whenever a lamp changes, and every material reads it (airVol in 04d). So forty lamps cost what one does, and corners stay dark. ---------- */
-const GLOW = { on: false, stale: true, air: null, tex: null, more: [], beam: null }, HLIGHT = new V3(SHAFT.x, 1, SHAFT.z).normalize(), GN = [32, 10, 64], G0 = [-19, -1.2, -31], GD = [38 / 32, 1.42, 66 / 64];
+const GLOW = { on: false, stale: true, air: null, tex: null, more: [], beam: null }, HLIGHT = new V3(SHAFT.x, 1, SHAFT.z).normalize(), GN = [32, 10, 64], G0 = [-19, -1.2, -31], GD = [38 / 32, 1.42, 74 / 64];
 /* A small lamp: where, its colour, how bright, how far it reaches, which way it shines (none: all round), how wide, how big it is. */
 function glowLamp(x, y, z, c, i, r = 8, d = null, w = .4, s = .5) { const k = new Color(c); GLOW.more.push({ x, y, z, r: k.r * i, g: k.g * i, b: k.b * i, far: r, d, w, s }); GLOW.stale = true; }
 function glowSum() {
