@@ -1,0 +1,4 @@
+// is the loot the same on every trip?
+require('./shot')({viewport:{width:320,height:200}},async p=>{const Q=(f,a)=>p.evaluate(f,a);await Q(()=>{ERODE.G.hold=true;ERODE.begin()});await p.waitForTimeout(300);const sig=[];
+for(let i=0;i<3;i++){await Q(()=>ERODE.deploy('ash'));await p.waitForFunction(()=>ERODE.G.place=='world'&&ERODE.G.mode=='play');sig.push(await Q(()=>ERODE.things_.filter(o=>o.sv).map(o=>[o.sv[0],JSON.stringify(o.sv[1]),Math.round(o.x),Math.round(o.z)].join('/')).join(' ')));await Q(()=>{ERODE.finish('walk')});await p.waitForTimeout(100);await Q(()=>{document.getElementById('again').click()});await p.waitForFunction(()=>ERODE.G.place=='hollow'&&ERODE.G.mode=='play')}
+const a=sig.map(s=>s.split(' '));console.log('things',a.map(x=>x.length).join(),'same as the trip before:',a.slice(1).map((x,i)=>x.filter(t=>a[i].includes(t)).length).join())});

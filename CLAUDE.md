@@ -1,0 +1,71 @@
+# ERODE: notes for working on it
+
+A single-player extraction shooter in third person. You are a brute robot, the only machine left who cannot hear the song that
+took all the others. You go up from the Hollow into a valley run by machines, find what you can carry, and leave whenever you like.
+Three.js, everything made in code: models, textures, animation, sound. No other assets.
+
+It ships three ways from the same source:
+- `index.html`: one file, Three.js from a CDN. Also what `update/` hands to installed games.
+- `desktop/`: an Electron program for Linux (Steam Deck) and Windows, which fetches new versions of the game by itself.
+- `web/`: the browser version with everything inside it.
+
+## What the owner wants (keep to this)
+
+- The hero is a **brute robot**: worn metal, big chest, small waist. Not stone.
+- **Desktop only. A controller must be able to do everything**, in every menu, and prompts show the buttons of what is in use.
+  It is tested on a Steam Deck (1280 × 800), and must look at least as good on a bigger screen.
+- **No time limit, no health bar, no game over at zero.** Parts of him wear out instead. The longer a trip, the more dangerous.
+- **Repair parts and upgrades are found in the world, never dropped by enemies.**
+- The world is a **desolate wasteland**. Green is rare: dark, mossy, a glimpse of hope, never bright and never everywhere.
+- Every new thing gets its place in the **story** (`11_play.js` holds most of the words). Keep the lore in step.
+- Bigger ideas are proposed first and built once picked. Bug fixes, just do.
+- Words on screen are short and plain, in the voice of the game.
+
+## Working on it
+
+    bash build.sh                      # src/ -> index.html, with a syntax check
+    bash tests/all.sh                  # every check, about five minutes; needs Playwright with Chromium
+    node tests/start.js <folder>       # does what is in that folder start, for real
+    bash web/build.sh <out>            # the browser version
+    bash desktop/build.sh <out>        # both desktop versions; fetches Electron into <out> the first time (280 MB)
+    xvfb-run -a node tests/el.js <out>/out/ERODE-linux <new folder>      # the real program; also elt, el3, el4
+    ERODE_APP=<out>/out/ERODE-linux xvfb-run -a node tests/upt.js        # the updater against a stand-in server
+    xvfb-run -a node tests/real.js <out>/out/ERODE-linux pause           # a real update; also start, broken
+    node tests/send.js                 # rehearsal of tools/send.sh
+
+- All of `src/` is **joined in file name order into one module**. Names are shared by every file: a new global must be new
+  everywhere, and a `const` has to come before code that uses it while loading. Functions can be used from anywhere.
+- `rnd` is the seeded dice that place the world: using it somewhere new moves everything after it. Use `mr()` for anything else.
+- Textures and sounds are worked out by helpers (`01b_hands.js`): code between `/*<W*/` and `/*W>*/` runs there too, in the same
+  order, so it can only use what is inside those marks.
+- Saves are `localStorage` keys that start with `erode.`, through `store.get` and `store.set`. Old saves must keep working.
+- Sizes on screen: `--z` (words and menus) and `--y` (marks, never under 1) follow the size of the window; `uiZ`, `uiY` in code.
+- `window.ERODE` hands the insides to the tests. `NODRAW=1` runs a test without drawing, which is many times faster.
+- Look at pictures of what you changed, at Deck size and at 3840 × 2160: `tests/pair.js` draws the same view at both.
+
+## Sending a new version to installed games
+
+1. Raise `VERSION` in `src/00_version.js` and add a few plain lines about what is new to `NEWS`.
+2. Build, run the checks, commit.
+3. `bash tools/send.sh`. It refuses anything that is not committed, not newer, or does not start; then it puts the files in
+   `update/` on `main`, and checks that a game can really fetch them.
+
+Installed games look at `update/latest.json` each time they start, fetch what changed, check every file's fingerprint, and go back to
+the version before if a new one does not start twice. Only the game is replaced, never the program around it. A version that needs a
+newer program (`main.js`, `preload.js`, `update.js`) raises `SHELL` in both `src/00_version.js` and `desktop/update.js`: people then
+have to download the whole thing once more, so avoid it.
+
+This repository can be read by anyone. Nothing private goes in it: no names, addresses, keys or passwords.
+
+## Where things are
+
+| | |
+|---|---|
+| `00`–`03` | version, loading, maths, settings, the subsystems that replace health, sound |
+| `04`–`05` | renderer, textures, geometry helpers, all the models, animation |
+| `06` | sky, ground, places, what grows, the five far places |
+| `07`–`08` | particles, automatic resolution, the picture after it is drawn (glow, grade, sharpening) |
+| `09`–`10` | the player, aiming, the common machines, warnings before an attack |
+| `11` | what can be found and carried, the big machines, Tally, saved trips, the load screen, shelves |
+| `12` | HUD, controllers, full screen, new versions |
+| `13` | input, the flow of a run, the main loop |
