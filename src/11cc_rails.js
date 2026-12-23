@@ -62,7 +62,7 @@ function routeBoard() {
       const [mx, my] = [(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2]; x.fillStyle = '#2a2420'; x.beginPath(); x.arc(mx, my, u * 1.05, 0, TAU); x.fill(); const q = L.by.find(b => ROUTE[b[2]]); x.font = FONT(600, u * 2.5); x.textAlign = i === 1 ? 'left' : 'center'; x.fillText(ROUTE[q[2]], mx + (i === 1 ? u * 2.6 : 0), my + (i === 1 ? 0 : u * 3.6)); });
     x.fillStyle = '#e6dec6'; x.strokeStyle = '#2a2420'; x.lineWidth = u; x.beginPath(); x.arc(hx, hy, u * 3, 0, TAU); x.fill(); x.stroke(); x.fillStyle = '#2a2420'; x.textAlign = 'center'; x.font = FONT(800, u * 3.4); x.fillText('HOLLOW', hx, hy + u * 6.2);
     x.save(); x.translate(u * 97, H - u * 4.4); x.rotate(-.02); x.textAlign = 'right'; x.font = `italic ${u * 3.9}px "Segoe Print","Comic Sans MS","Bradley Hand",cursive`; x.fillStyle = '#7a2a1c'; x.fillText('Put your hand on the rail. If it hums, wait.', 0, 0); x.restore();
-  }, { seed: 11, px: 420, wear: .3 });
+  }, { seed: 23, px: 420, wear: .12 });
 }
 /* What stands in rows: one of each, as often as can be seen at once. */
 function railParts() {
