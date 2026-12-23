@@ -67,8 +67,11 @@ It ships three ways from the same source:
 
 1. Raise `VERSION` in `src/00_version.js` and add a few plain lines about what is new to `NEWS`.
 2. Build, run the checks, commit.
-3. `bash tools/send.sh`. It refuses anything that is not committed, not newer, or does not start; then it puts the files in
-   `update/` on `main`, and checks that a game can really fetch them.
+3. `ERODE_APP=<out>/out/ERODE-linux bash tools/send.sh`. It refuses anything that is not committed, not newer, or does not start, in a browser and in the real program;
+   then it puts the files in `update/` on `main`, and checks that a game can really fetch them.
+
+While it loads, the game has to say something at least every 45 seconds (`breathe`, `stillAt`), or the program takes it for broken and goes back a version. Version 4 made
+that mistake: in software, its textures took longer than that without a word. Anything new that takes long at the start calls `stillAt()` in between.
 
 Installed games look at `update/latest.json` each time they start, fetch what changed, check every file's fingerprint, and go back to
 the version before if a new one does not start twice. Only the game is replaced, never the program around it. A version that needs a

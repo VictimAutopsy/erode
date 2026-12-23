@@ -13,6 +13,7 @@ L=$(git show origin/main:update/latest.json 2>/dev/null | node -p "JSON.parse(re
 bash build.sh >/dev/null; git diff --quiet || die "index.html is not what src/ makes. Commit the new one."
 rm -rf update; mkdir update; cp index.html lib/three.module.min.js lib/icon.png update/; node tools/manifest.js update; rm update/version.json
 echo "Does it start?"; node tests/start.js update || { git checkout -q -- update 2>/dev/null || true; git clean -fdq update; die "it does not start as it should."; }
+if [ -n "${ERODE_APP:-}" ]; then echo "And in the program that people have?"; xvfb-run -a node tests/real.js "$ERODE_APP" start index.html | tee /dev/stderr | grep -q 'ALL GOOD' || { git checkout -q -- update; git clean -fdq update; die "it does not start in the real program."; }; else echo "(Not tried in the real program: name one with ERODE_APP=<out>/out/ERODE-linux)"; fi
 git add -A update; save "Version $N: the files"; git push -q origin HEAD:main; AT=$(git rev-parse HEAD)
 node tools/manifest.js update "$AT"; git add update/latest.json; save "Version $N is out"; git push -q origin HEAD:main
 echo "Can a game find it?"; NODE_USE_ENV_PROXY=1 node tools/sent.js "$N" || die "it is on GitHub, but a game that looks now does not get it. See above."
