@@ -23,6 +23,6 @@ let tripT = 40; function stepTrip(dt) { if (G.place !== 'world' || G.mode !== 'p
 for (const n of ['pagehide', 'beforeunload']) addEventListener(n, tripSave); document.addEventListener('visibilitychange', () => { if (document.hidden) tripSave(); });
 
 function applyGfx(redo) {
-  const g = gfx(), was = applyGfx.was; applyGfx.was = g; scaleQ = clamp(scaleQ, g.min, g.top); if (g.min === 1) scaleQ = 1; if (sun.shadow.mapSize.x !== g.sh) { sun.shadow.mapSize.setScalar(g.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } post.samples(g.ms); resize();
+  const g = gfx(), was = applyGfx.was; applyGfx.was = g; scaleQ = settings.res ? resQ() : g.min === 1 ? 1 : clamp(scaleQ, g.min, g.top); if (sun.shadow.mapSize.x !== g.sh) { sun.shadow.mapSize.setScalar(g.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } post.samples(g.ms); resize();
   if (redo && was && (was.near !== g.near || was.dense !== g.dense) && G.place === 'world') { for (const [k, c] of chunks) { world.remove(c); c.children[0].geometry.dispose(); c.children.forEach(m => m.isInstancedMesh && m.dispose()); chunks.delete(k); } chunkQ = []; stream.i = null; stream(true); }
 }

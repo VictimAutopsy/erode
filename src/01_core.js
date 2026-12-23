@@ -1,10 +1,14 @@
 /* ---------- 1. Loader + maths ---------- */
 const $ = id => document.getElementById(id);
-const bootFail = m => { $('bootmsg').textContent = m; };
+const bootFail = m => { $('bootmsg').textContent = m; window.desktop?.beat?.(); };
+/* As a desktop app the game keeps itself current. The program around it looks for a newer version while this waits, two or three seconds at the very most; if there is one, this page is replaced by it. */
+const UP = { n: 0, shell: false, notes: [], back: 0 }; let upHold = null, upDraw = () => {};
+{ const d = window.desktop; if (d && d.hold) { const v = d.version(), t = setTimeout(() => bootFail('Looking for a newer version…'), 500); UP.back = v.back; Object.assign(UP, v.waiting || {}); d.onUpdate(v => { if (v.got === undefined) { Object.assign(UP, v); upDraw(); } else { clearTimeout(t); bootFail(`A newer version is coming in, ${Math.round(v.got * 100)}%`); } }); upHold = d.hold().then(() => { clearTimeout(t); bootFail('Cold start…'); }); } }
 let THREE;
 for (const url of [...(window.desktop || window.bundled ? ['./three.module.min.js'] : []), 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'https://unpkg.com/three@0.170.0/build/three.module.min.js']) {
   try { THREE = await import(url); break; } catch (e) { /* next CDN */ }
 }
+if (upHold) await upHold;
 if (!THREE) { bootFail('Three.js could not be downloaded. Check the connection and reload.'); throw new Error('three.js unavailable'); }
 
 const { Vector3: V3, Color, Group, Mesh } = THREE;
