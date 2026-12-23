@@ -3906,7 +3906,7 @@ function buildShelves(q) {
   for (const z of [-4.05, -1.35, 1.35, 4.05]) { for (const e of [-.56, .56]) q.b('m', .12, 4.24, .12, INK.rust, X + e, 2.12, Z + z).b('m', .26, .05, .26, INK.dark, X + e, .08, Z + z); for (const y of [.4, 2.3, 4.1]) q.b('m', 1.1, .07, .07, INK.rust, X, y, Z + z); }
   bd(.44, -2.7); bd(2.42, -2.7, INK.plate); bd(3.72, -2.7); bd(.44, 0, INK.plate); bd(4, 0); bd(.44, 2.7); bd(1.56, 2.7, INK.plate); bd(2.66, 2.7); bd(3.8, 2.7, INK.plate);
   q.b('m', .06, 3.36, 2.56, INK.dark, X - .5, 2.24, Z); for (let i = 0; i < 4; i++) for (const e of [-.42, .3]) q.m.add(cylS(.024, .36, INK.steel, 8), X - .3, gunRow(i) - .13, Z + e, 0, 0, X90);
-  for (const [z, a] of [[-2.7, .72], [2.7, -.72]]) q.b('m', .03, .09, 3.6, INK.iron, X - .6, 2.1, Z + z, false, 0, a); q.b('m', .1, .05, 8.6, INK.yellow, X + 1.35, .06, Z); q.solid(X - .1, Z, 1.5, 8.3, 4.3);
+  for (const [z, a] of [[-2.7, .72], [2.7, -.72]]) q.b('m', .03, .09, 3.6, INK.iron, X - .6, 2.1, Z + z, false, 0, a); q.b('m', .1, .05, 8.6, INK.yellow, X + 1.35, .06, Z); q.solid(X - .1, Z, 1.5, 8.3, 4.3); q.solid(X + .125, Z, 1.95, 8.6, -.49).hc = 9.5; // the second one stops only the camera, so no board ends up in front of it
   /* somebody a good deal shorter than him used these */
   for (let i = 0; i < 3; i++) q.b('t', .3, .05, .62, 0xb08a5c, X + 1.05 - i * .24, .3 + i * .28, Z + 4.75); for (const e of [-.3, .3]) q.b('t', .07, 1.1, .05, 0x94724a, X + .78, .5, Z + 4.75 + e, false, 0, 0, .7).b('t', .05, .92, .05, 0x94724a, X + .42, .46, Z + 4.75 + e);
   q.m.add(slab(.7, .5, .9, { cut: .1, color: INK.yellow }), X, 3.98, Z - 3.3, 0, .12).add(slab(.6, .36, .7, { cut: .08, color: INK.plate }), X + .05, 3.9, Z - 2.2, 0, -.2).add(torus(.3, .06, INK.dark, TAU, 22, 6), X, 3.88, Z + 2.3, X90 - .1).add(torus(.28, .055, INK.dark, TAU, 22, 6), X + .03, 3.97, Z + 2.34, X90 + .08).add(cylS(.22, .55, INK.rust, 16), X + .05, 4.08, Z + 3.4);
@@ -3925,7 +3925,7 @@ function drawShelves() { // as much of the stock as there is room for
   g.traverse(o => { if (o.isMesh && o.material !== SHELF.paint) o.receiveShadow = true; }); rnd = r0;
 }
 function stepShelf(dt) { // the lamp over the bench moves to the shelves when he does
-  const on = P.x - HX < -4.5 && P.z - HZ > 17 ? 1 : 0; if (SHELF.k === on) return; const k = SHELF.k = clamp(SHELF.k + (on ? dt : -dt) * 2.6), l = lamps[1], s = k > .5; l.position.set(HX + (s ? SHX + 3.1 : -8.4), s ? 4.1 : 3.7, HZ + (s ? SHZ : 14.6)); l.intensity = 60 * Math.abs(1 - 2 * k) * (s ? 1.25 : 1);
+  const on = P.x - HX < -4.5 && P.z - HZ > 17 ? 1 : 0; if (SHELF.k === on) return; const k = SHELF.k = clamp(SHELF.k + (on ? dt : -dt) * 2.6), l = lamps[1], s = k > .5; l.position.set(HX + (s ? SHX + 4.4 : -8.4), s ? 6.4 : 3.7, HZ + (s ? SHZ - .4 : 14.6)); l.intensity = 60 * Math.abs(1 - 2 * k) * (s ? 2.5 : 1);
 }
 /* ---------- 11. HUD ---------- */
 const hud = { hit: 0, callT: 0, callD: 1, tick: 0, seen: [], key: new Set() };
