@@ -1,0 +1,21 @@
+// node srv.js PORT [HTML] [WxH] : the game kept running, everything in it within reach. l.js talks to it. Stop: node l.js PORT stop
+const O=__dirname+'/out',R=__dirname+'/../..',fs=require('fs'),http=require('http');const [,,port,html,size]=process.argv;const [w,h]=(size||'640x400').split('x').map(Number);
+const src=fs.readFileSync(html||R+'/index.html','utf8'),k=src.lastIndexOf('</script>'),dev=`${O}/dev${port}.html`;fs.mkdirSync(O+'/pics',{recursive:true});fs.writeFileSync(dev,src.slice(0,k)+'\nwindow.__ev=s=>eval(s);\n'+src.slice(k));process.env.PG=dev;const shot=require(R+'/tests/shot.js');
+shot({viewport:{width:w,height:h},deviceScaleFactor:+(process.env.DPR||1)},async p=>{ p.on('pageerror',e=>{console.log('PAGE rror '+e.stack.slice(0,500));});const Q=(f,a)=>p.evaluate(f,a);await p.waitForFunction('window.ERODE&&window.__ev',null,{timeout:400000});p.setDefaultTimeout(400000);
+ if(process.env.GFX)await Q(g=>{ERODE.settings.gfx=g;ERODE.tune()},process.env.GFX);
+ await Q(()=>{window.E=ERODE;window.A=E.AIR;E.G.hold=true;E.begin();});if(!process.env.HOLLOW){await Q(()=>E.deploy('ash'));await p.waitForFunction(()=>E.G.place=='world'&&E.G.mode=='play',null,{timeout:200000});}
+ await Q(()=>{let clock=performance.now();performance.now=()=>clock;const raf=[];window.requestAnimationFrame=f=>{raf[0]=f;return 0};
+  window.drawR=E.post.render.bind(E.post);E.post.render=()=>{};
+  window.run=(s,dt=1/30)=>{const n=Math.round(s/dt),N=E.ENV&&'half' in E.ENV&&n>8;if(N)E.ENV.t=-1e6;for(let i=0;i<n;i++){if(N&&i===n-3)E.ENV.t=1e8;clock+=dt*1000;raf[0]&&raf[0](clock)}};
+  window.go=(x,z,y,pt)=>{const{P,cam}=E;P.x=x;P.z=z;P.y=E.groundY(x,z);P.vx=P.vz=P.vy=0;cam.yaw=y;P.yaw=y+Math.PI;cam.pitch=pt??.12;cam.snap&&cam.snap()};
+  window.at=(id,dx,dz,yaw,pt)=>{const s=E.siteBy[id]||E.LMK.find(l=>l.id===id);go(s.x+dx,s.z+dz,yaw??Math.atan2(dx,dz),pt);E.stream(true)};
+  window.look=(yaw,pt)=>{E.cam.yaw=yaw;E.P.yaw=yaw+Math.PI;E.cam.pitch=pt??E.cam.pitch;run(.2)};window.toAz=(az,pt)=>look(-az*Math.PI/180,pt);
+  window.room=(id,r=0,c=0,pt=-.02)=>{const s=E.siteBy[id],R=s.rooms[r],X=(c&1?1:-1),Z=(c&2?1:-1),px=s.x+R.x+X*(R.w/2-1.6),pz=s.z+R.z+Z*(R.d/2-1.6);go(px,pz,Math.atan2(X*R.w,Z*R.d),pt);E.stream(true)};window.calm=()=>{E.stalkers.forEach(e=>e.recycle&&e.recycle());E.stalkers.length=0};window.X=s=>window.__ev(s);
+  window.hour=m=>{E.G.t=m*60;if(E.LM.fl){E.LM.fx=E.LM.tx=1e9;E.ENV.t=1e9}calm();run(.2);E.G.t=m*60;return E.CLK&&[E.CLK.e.toFixed(1),E.CLK.key,E.sun.intensity.toFixed(2)]};
+  window.ui=v=>{let q=document.getElementById('noAni');if(v)q&&q.remove();else if(!q){q=document.createElement('style');q.id='noAni';q.textContent='*{animation:none!important;transition:none!important}';document.head.append(q)}for(const q of document.body.children)if(q.id!=='view'&&q.tagName!=='SCRIPT')q.style.visibility=v?'':'hidden'}});
+ await p.waitForTimeout(200);await Q(()=>{X('window.DM=drawMirror;drawMirror=()=>{}');E.anim.stop('wake');run(.5);ui(false);calm()});
+ let busy=Promise.resolve(),bye;const done=new Promise(r=>bye=r);
+ http.createServer((q,r)=>{let b='';q.on('data',d=>b+=d);q.on('end',()=>{busy=busy.then(async()=>{try{const{js,name}=JSON.parse(b);if(js==='stop'){r.end('bye');bye();setTimeout(()=>process.exit(0),1500);return}if(js.startsWith('TRACE ')){const br=p.context().browser();await br.startTracing(p,{categories:['toplevel','ipc','mojom','toplevel.flow','disabled-by-default-ipc.flow','base','blink','cc','viz','gpu']});await Q(async c=>{await (new Function('E','return (async()=>{'+c+'})()'))(E)},js.slice(6));await p.waitForTimeout(1500);const buf=await br.stopTracing();fs.writeFileSync(O+'/trace.json',buf);r.end('traced '+buf.length);return}const t=Date.now();let v=js?await Q(async js=>{try{return await (new Function('E','return (async()=>{'+js+'})()'))(E)}catch(e){return 'ERR '+e.stack.slice(0,400)}},js):undefined;
+  if(name){await Q(()=>{if(!window.DM)X('window.DM=drawMirror;drawMirror=()=>{}');E.post.eye&&E.post.eye();DM();drawR();DM();drawR()});await p.screenshot({path:`${O}/pics/${name}.jpg`,type:'jpeg',quality:92,timeout:120000});}r.end(JSON.stringify(v??null)+' '+((Date.now()-t)/1000).toFixed(1)+'s')}catch(e){r.end('FAIL '+e.message.slice(0,300))}})})}).listen(+port,()=>console.log('ready '+port));
+ await done;
+});

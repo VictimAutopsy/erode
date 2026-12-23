@@ -1,5 +1,8 @@
 # ERODE: notes for working on it
 
+> **Unfinished work: read [`next/README.md`](next/README.md) first.** Version 7 (the new Hollow, and a rail cart in place of the lift) is half built.
+> The source does not start until `src/11ce_portal.js` is written; `index.html` is the last build that does.
+
 A single-player extraction shooter in third person. You are a brute robot, the only machine left who cannot hear the song that
 took all the others. You go up from the Hollow into a valley run by machines, find what you can carry, and leave whenever you like.
 Three.js, everything made in code: models, textures, animation, sound. No other assets.
@@ -71,6 +74,7 @@ It ships three ways from the same source:
 - A captured mouse makes the headless browser flood itself with mouse moves, so `tests/shot.js` only pretends to capture it. At the lake every step also draws the mirror: skip
   ahead in time somewhere else, or a picture takes minutes.
 - Look at pictures of what you changed, at Deck size and at 3840 × 2160: `tests/pair.js` draws the same view at both.
+- `tools/look/` keeps the game running and takes pictures from any place in it in a second or two; its README says how.
 
 ## Sending a new version to installed games
 

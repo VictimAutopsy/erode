@@ -1,0 +1,7 @@
+// node hot.js PORT [sky] [fn name…] [js "code"] : puts the sky's shader and tables, or whole functions, from src/ into the running game
+const http=require('http'),fs=require('fs'),path=__dirname+'/../../src/';const [,,port,...L]=process.argv,src=fs.readdirSync(path).filter(f=>f.endsWith('.js')).sort().map(f=>fs.readFileSync(path+f,'utf8')).join('\n');const out=[];
+const cut=(a,b,from=0)=>{const i=src.indexOf(a,from);if(i<0)throw a;const j=src.indexOf(b,i+a.length);return src.slice(i+a.length,j)};
+while(L.length){const w=L.shift();if(w==='sky'){const i=src.indexOf('const skyMat =');out.push(`skyMat.fragmentShader=${JSON.stringify(cut('fragmentShader: `','`',i))};skyMat.needsUpdate=true;`);out.push(`{const q=${cut('SKYS = ',']]];')+']]]'};SKYS.length=0;SKYS.push(...q)}`,`{const q=${cut('SOLC = ',']];')+']]'};SOLC.length=0;SOLC.push(...q)}`)}
+ else if(w==='js')out.push(L.shift());
+ else if(w==='fn')while(L.length&&!['sky','js','fn'].includes(L[0])){const n=L.shift(),i=src.indexOf('\nfunction '+n+'(')+1;if(!i)throw 'no '+n;let e=src.indexOf('\n',i),t=src.slice(i,e).replace(/\s*\/\/[^'"`]*$/,'');const bal=s=>{let k=0;for(const c of s.replace(/'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\/(?:\\.|[^\/\\\n])+\/[gimsuy]*/g,''))k+=c==='{'?1:c==='}'?-1:0;return k};if(bal(t)!==0){e=src.indexOf('\n}',i)+2;t=src.slice(i,e)}out.push(`${n}=${t};`)}}
+const js=`X(${JSON.stringify(out.join('\n'))});return 'ok'`;const r=http.request({port:+port,method:'POST'},q=>{let s='';q.on('data',x=>s+=x);q.on('end',()=>console.log('hot',s))});r.end(JSON.stringify({js}));
