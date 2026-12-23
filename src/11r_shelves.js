@@ -1,4 +1,4 @@
-/* ---------- 11r. The shelves by the lift ----------
+/* ---------- 11r. The shelves in the hall ----------
    What he brings home stands here, where Ilse's labels say it should. All of it is real stock: take something along and
    its place is empty. Every weapon he owns has its outline painted on the board, so the one in his hands is missed. */
 const SHELF = { stock: new Group(), guns: {}, paint: new THREE.MeshStandardMaterial({ color: 0x77755f, roughness: 1 }), loose: null, k: 0 }, SHX = -13.35, SHZ = 22.55;

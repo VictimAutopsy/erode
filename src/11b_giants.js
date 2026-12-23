@@ -1,6 +1,6 @@
 /* ---------- 11b. Giants: the Hauler you can ride, and the Wardens you have to silence ---------- */
 const nav = { n: 60, s: 20, ok: null }; // open ground wide enough for something ten metres tall
-function navInit() { const { n, s } = nav; nav.ok = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { const x = (i % n - n / 2 + .5) * s, z = (Math.floor(i / n) - n / 2 + .5) * s; nav.ok[i] = Math.hypot(x, z) < WR - 40 && [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(([a, b]) => mesa(x + a, z + b) === 0) && !SITES.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 8) && !inLmk(x, z, 9) ? 1 : 0; } }
+function navInit() { const { n, s } = nav; nav.ok = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { const x = (i % n - n / 2 + .5) * s, z = (Math.floor(i / n) - n / 2 + .5) * s; nav.ok[i] = Math.hypot(x, z) < WR - 40 && [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(([a, b]) => mesa(x + a, z + b) === 0) && !SITES.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 8) && !inLmk(x, z, 9) && portD(x, z) > 14 ? 1 : 0; } }
 const navAt = (x, z) => Math.floor(z / nav.s + nav.n / 2) * nav.n + Math.floor(x / nav.s + nav.n / 2), navP = i => ({ x: (i % nav.n - nav.n / 2 + .5) * nav.s, z: (Math.floor(i / nav.n) - nav.n / 2 + .5) * nav.s });
 function navNear(x, z) { let b = -1, bd = 1e9; for (let i = 0; i < nav.ok.length; i++) if (nav.ok[i]) { const p = navP(i), d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; b = i; } } return b; }
 function navRoute(a) { // flood outwards, then walk back from somewhere far away

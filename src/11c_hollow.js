@@ -178,7 +178,7 @@ function buildNooks(q) {
 }
 function homeStations() {
   const st = (x, z, reach, label, use, y = homeY(x, z)) => stations.push({ x: HX + x, z: HZ + z, y, reach, label, dur: .15, use }), nook = n => { const [x, z, a] = NOOKS[n]; return spun(x, z, a + Math.PI, 0, -1.55); };
-  st(...nook(0), 3.4, 'Use the workbench', () => panel('bench')); st(...nook(1), 3.2, 'Remember', () => panel('memory')); st(0, -19.9, 3, 'Tend the reactor', () => panel('reactor')); st(0, HALZ, 4.4, 'Take the cart', () => panel('lift')); st(SHX + 2.5, SHZ, 3.4, 'Choose what you take along', () => openLoad());
+  st(...nook(0), 3.4, 'Use the workbench', () => panel('bench')); st(...nook(1), 3.2, 'Remember', () => panel('memory')); st(0, -19.9, 3, 'Tend the reactor', () => panel('reactor')); st(0, HALZ, 4.4, 'Take the cart', () => panel('cart')); st(SHX + 2.5, SHZ, 3.4, 'Choose what you take along', () => openLoad());
   st(0, -7.2, 2.3, 'Look at pod 41', () => tell([S.shards.includes(6) ? 'Ilse Maren. She taught the machines to sing. She is asleep.' : 'The name plate has been scratched off. The scratches fit your fingers.']));
 }
 function buildHollow() {

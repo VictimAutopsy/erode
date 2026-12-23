@@ -102,6 +102,8 @@ function railCables() {
       { const p = []; for (let s = a; s < b + .01; s += 1.5) { const [w, , , ox, lined] = tubeDim(i, Math.min(s, T.len)); p.push(at(s, ox - L.side * (w - lerp(.2, .62, lined)), .62)); } k.add(tube(p, .075, INK.rust, p.length * 2)); for (let s = a + 2; s < b; s += 6) { const [w, , , ox, lined] = tubeDim(i, s), o = railAt(T, s, _kb), [x, y, z] = at(s, ox - L.side * (w - lerp(.2, .62, lined)), .62); k.add(disc(.13, .07, INK.dark, 10), x, y, z, X90, 0, -o.a, 'YXZ').add(flatBox(.1, .8, .1, INK.iron), x, y - .45, z); } } }
       const m = k.l.length ? k.mesh(ironMat, RAIL.g) : null; if (m) { m.userData.s0 = a; m.userData.s1 = b; m.castShadow = false; out.push(m); } } return out; });
 }
+/* The day at the end of each line, brighter than anything down here; and the dark where the shown stretch stops. */
+function railEnds() { RAIL.day = LINES.map((L, i) => { const T = RAIL.T[i], o = railAt(T, T.len + .4, {}), m = new Mesh(new THREE.PlaneGeometry(9, 9), L.k ? new THREE.MeshBasicMaterial({ color: new Color(9, 8.2, 6.8), fog: false }) : new THREE.MeshBasicMaterial({ color: 0, fog: false })); m.position.set(o.x, o.y + 2.5, o.z); m.rotation.y = o.a + Math.PI; m.userData.s0 = T.len - 1; m.userData.s1 = T.len + 60; RAIL.g.add(m); RAIL.iron[i].push(m); return m; }); }
 /* ---------- In the hall ---------- */
 /* The turntable: boards along the rails, a steel rim, and what turns it. */
 function buildTable(q) {
@@ -157,8 +159,8 @@ function buildHall(q) {
 }
 function buildRails(q) {
   const r0 = rnd; rnd = mulberry(5150); const g = RAIL.g = new Group(); g.position.set(HX, 0, HZ); world.add(g); RAIL.cell = { low: .75, auto: .6, medium: .6 }[settings.gfx] || .5; const attr = [['position', 3], ['normal', 4, 1], ['color', 4, 1], ['lf', 1]];
-  RAIL.rock = LINES.map((L, i) => { const m = new Mesh(shapeOf('tube', i, RAIL.cell, 2, attr, o => { const n = o.attributes.lf.count, rd = new Uint8Array(n * 4); for (let j = 0; j < n * 4; j += 4) { rd[j] = 1; } o.setAttribute('rd', new THREE.BufferAttribute(rd, 4)); RAIL.key = ''; }), groundMat); m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; });
-  railParts(); railRows(); railCables(); buildTable(q); LINES.forEach((L, i) => buildMouth(q, i)); buildHall(q); CART.rig = makeCart(); world.add(CART.rig.root); rnd = r0;
+  RAIL.rock = LINES.map((L, i) => { const m = new Mesh(shapeOf('tube', i, RAIL.cell, 2, attr, o => { const n = o.attributes.lf.count, rd = new Uint8Array(n * 4); for (let j = 0; j < n * 4; j += 4) { rd[j] = 1; } o.setAttribute('rd', new THREE.BufferAttribute(rd, 4)); RAIL.key = ''; }), groundMat); m.receiveShadow = true; m.frustumCulled = false; m.layers.enable(5); g.add(m); return m; });
+  railParts(); railRows(); railCables(); buildSights(); railEnds(); buildTable(q); LINES.forEach((L, i) => buildMouth(q, i)); buildHall(q); CART.rig = makeCart(); world.add(CART.rig.root); rnd = r0;
 }
 /* ---------- The cart on its rails ---------- */
 /* Its place: on the turntable whichever way that points, or anywhere along a line. */
@@ -176,5 +178,5 @@ function hallLamp(dt) { const on = P.z - HZ > 11 ? 1 : 0, l = lamps[3]; if (RIDE
 /* Every frame at home, and on the way: booms, lamps, the bulb of the line he has in mind, what turns and swings on the cart. */
 function stepRails(dt) {
   RAIL.boom.forEach((b, i) => { b.k = damp(b.k, b.want, b.want ? 2.6 : 4, dt); b.arm.rotation.z = -b.k * 1.32; const o = RAIL.pick === i || b.want; b.m.color.setRGB(o ? 3.6 : 3.2, o ? 1.9 : .3, o ? .5 : .1); }); RAIL.bulb.forEach((b, i) => { b.k = damp(b.k, RAIL.pick === i ? 1 : 0, 14, dt); b.m.color.setRGB(lerp(.3, 9, b.k), lerp(.16, 5.4, b.k), lerp(.07, 2, b.k)); });
-  hallLamp(dt); railShow(); const g = RAIL.pool.glow; if (g && RAIL.seen) { const C = g.instanceColor.array; RAIL.seen.forEach((l, j) => { const v = RIDE.on ? l.k : l.s < 20 ? 1 : 0; C[j * 3] = .05 + 5.2 * v; C[j * 3 + 1] = .035 + 3 * v; C[j * 3 + 2] = .025 + 1.15 * v; }); g.instanceColor.needsUpdate = true; }
+  hallLamp(dt); railShow(); const g = RAIL.pool.glow; if (g && RAIL.seen) { const C = g.instanceColor.array; RAIL.seen.forEach((l, j) => { const v = RIDE.on ? l.k : l.s < 20 ? 1 : 0; C[j * 3] = .05 + 3.6 * v; C[j * 3 + 1] = .035 + 2 * v; C[j * 3 + 2] = .025 + .72 * v; }); g.instanceColor.needsUpdate = true; }
 }
