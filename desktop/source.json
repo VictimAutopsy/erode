@@ -1,0 +1,7 @@
+{
+  "latest": [
+    "https://api.github.com/repos/VictimAutopsy/erode/contents/update/latest.json?ref=main",
+    "https://raw.githubusercontent.com/VictimAutopsy/erode/main/update/latest.json"
+  ],
+  "files": "https://raw.githubusercontent.com/VictimAutopsy/erode/{at}/update/{name}"
+}
