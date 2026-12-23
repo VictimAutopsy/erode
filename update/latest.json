@@ -1,0 +1,26 @@
+{
+ "v": 1,
+ "n": 1,
+ "shell": 1,
+ "notes": [
+  "The game now fetches new versions by itself. You never have to download it again.",
+  "Press B, or I on the keyboard, to see and sort everything he carries.",
+  "Sharper on a bigger screen, and you can choose the resolution yourself on the pause screen.",
+  "The loot is different on every trip."
+ ],
+ "at": "4fce8bc74c794a739ee6cc72ef07de43dc3221d1",
+ "files": {
+  "icon.png": {
+   "bytes": 344655,
+   "sha256": "7b0343305889d4e8116f06264dfe57be884c79f4b3d660a158a853d3ff1af1d6"
+  },
+  "index.html": {
+   "bytes": 1162944,
+   "sha256": "a5c887236b43d65b8a02131caaae0381aa8d543d0dc8bec9dc7eda7fa8ba4b6c"
+  },
+  "three.module.min.js": {
+   "bytes": 691648,
+   "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  }
+ }
+}
