@@ -9,6 +9,8 @@ function rods(L, t, c) {
   for (const [a, b] of L) { d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); u.set(0, 1, 0); if (Math.abs(d.y) > .9) u.set(1, 0, 0); u.cross(d).normalize(); v.crossVectors(d, u); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, A = at(a, i), B = at(a, j), C = at(b, j), D = at(b, i); P.push(...A, ...B, ...C, ...A, ...C, ...D); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return prep(g, c, .6);
 }
+/* The dark under it: no lamp down here throws a shadow of its own. */
+function cartShade() { const c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d'), d = x.createImageData(64, 96); for (let j = 0, i = 3; j < 96; j++) for (let k = 0; k < 64; k++, i += 4) d.data[i] = 205 * ss(0, .42, Math.min(k, 63 - k) / 63) * ss(0, .27, Math.min(j, 95 - j) / 95); x.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); }
 /* What he reads while driving: how fast, how much is left in the batteries, and the lift's own plate. */
 function cartDial() {
   const c = document.createElement('canvas'), W = c.width = 512, H = c.height = 168, x = c.getContext('2d'); x.fillStyle = '#2b2724'; x.fillRect(0, 0, W, H);
@@ -19,7 +21,7 @@ function cartDial() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return new THREE.MeshStandardMaterial({ map: t, roughness: .45, metalness: .05, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .16 });
 }
 function makeCart() {
-  const r0 = rnd; rnd = mulberry(7070); const c = INK, I = new Kit(), Y = new Kit(), W = new Kit(), C = new Kit(), root = new Group(), body = bone('cart', root, 0, 0, 0), D = CARTY, red = 0x8e3f2c, cream = 0xd6cbb0;
+  const r0 = rnd; rnd = mulberry(7070); const shade = new Mesh(new THREE.PlaneGeometry(2.5, 4.3), new THREE.MeshBasicMaterial({ map: cartShade(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); shade.rotation.x = -X90; shade.position.y = -.008; shade.renderOrder = 1; const c = INK, I = new Kit(), Y = new Kit(), W = new Kit(), C = new Kit(), root = new Group(), body = bone('cart', root, 0, 0, 0), D = CARTY, red = 0x8e3f2c, cream = 0xd6cbb0; root.add(shade);
   /* underneath: two beams, five ties, and four springs on four boxes */
   for (const s of [-1, 1]) {
     I.add(sweep(girder(.08, .13, .026, .018), [[s * .47, .63, -2.32], [s * .47, .63, 2.32]], [[0, 1, 0]], c.rust));

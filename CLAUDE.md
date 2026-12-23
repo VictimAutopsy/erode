@@ -1,8 +1,5 @@
 # ERODE: notes for working on it
 
-> **Unfinished work: read [`next/README.md`](next/README.md) first.** Version 7 (the new Hollow, and a rail cart in place of the lift) is half built.
-> The source does not start until `src/11ce_portal.js` is written; `index.html` is the last build that does.
-
 A single-player extraction shooter in third person. You are a brute robot, the only machine left who cannot hear the song that
 took all the others. You go up from the Hollow into a valley run by machines, find what you can carry, and leave whenever you like.
 Three.js, everything made in code: models, textures, animation, sound. No other assets.
@@ -66,6 +63,12 @@ It ships three ways from the same source:
   the sun shines into the rain, and stays by day once four Wardens are down.
 - **His lamp** (`09c_lamp`; `L`, or hold D-pad up) is a light in the shared shader (`airLamp` in `04d_air`), not one of three.js, so it costs nothing while it is off. Shaders of their
   own take `LAMPG` and `LAMPU`. In the dark machines see half as far (`seenFar`), a lamp from further than by day, and hear better (`heardFar`).
+- **The Hollow** (`11bb_cave` … `11cf_left`) is one carved cave: `caveD(x, y, z)` says how far the rock is (more than 0: open air), a helper makes the walls from it, and `homeY` is its floor. It lies at
+  x, z = 3000, 3000 (`HX`, `HZ`). At home `AIR.sd.w` is -1 and the light comes from a small grid (`11cb_glow`). Forty-one sleepers are made in `01d_folk`, stood up in `11ba_sleep`; their names and memories are `HERLIST`.
+- **The rail cart** took the place of the lift. `LINES` in `11cc_rails` holds the lines (which way they leave the hall, how they bend and climb, what they pass), `PORT` in `06b_world` the tracks in the valley, and
+  `11ce_portal` builds the mouths. A new place needs one entry in `LINES`, one in `DROPS` and one in the `PORT` tables. The ride (`11cd_ride`) runs in a mode of its own, `G.mode === 'ride'`, where the world waits:
+  `hop`, `turn`, `roll`, `out`, `off` on the way there; `hop`, `away`, then `in`, `off` on the way home. `RIDE.on` is true until he stands on his own feet again, and `rideOff()` ends it from anywhere.
+  `tests/ride.js` guards it (`keys`, `pad`, `skip`, `trip`, `home`), `tests/before.js` that a save and a kept trip from version 6 go on.
 - `window.ERODE` hands the insides to the tests. `NODRAW=1` runs a test without drawing, which is many times faster.
 - **What he stands on is what is drawn.** `groundY` gives the ground as the chunks draw it (flat pieces 2.67 m wide); `rawY` is the finer sum behind it, only for
   corners, far views and what is too steep. Loose stone is solid in its real shape (`addStone`), low stones and floors are stood on (`floorY`, `q.flat`).
@@ -111,6 +114,8 @@ This repository can be read by anyone. Nothing private goes in it: no names, add
 | `07`–`08` | particles, automatic resolution, the picture after it is drawn (glow, grade, sharpening) |
 | `09`–`10` | the player, aiming, the common machines, warnings before an attack |
 | `11` | what can be found and carried, the big machines, Tally, saved trips, the load screen, shelves |
+| `01d`, `11ba` | the people asleep, and their pods |
+| `11bb`–`11cf` | the cave and its light, the cart, the rails, what a line passes, the ride, the tunnel mouths, what people left at home |
 | `11s`, `11t`, `11u` | the map: what he has seen, the picture made of light, how it is thrown and used |
 | `12` | HUD, controllers, full screen, new versions |
 | `13` | input, the flow of a run, the main loop |
