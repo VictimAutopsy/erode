@@ -67,13 +67,13 @@ const CH = 64, CN = 24, GNET = CH / CN, GN0 = 340, GNW = GN0 * 2 + 1, gNet = new
 function cornerY(i, j) { if (i < -GN0 || i > GN0 || j < -GN0 || j > GN0) return rawY(i * GNET, j * GNET); const k = (j + GN0) * GNW + i + GN0, h = gNet[k]; return h === h ? h : gNet[k] = rawY(i * GNET, j * GNET); }
 const netY = (a, b, c, d, u, v) => Math.abs(a - d) < Math.abs(b - c) ? u > v ? a + (b - a) * u + (d - b) * v : a + (d - c) * u + (c - a) * v : u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 function groundY(x, z) {
-  if (x > 1500) return 0; { const dx = x - PIT.x, dz = z - PIT.z; if (dx * dx + dz * dz < (PIT.R + 8) ** 2) return rawY(x, z); } // the Borehole's road is drawn on its own, and finely
+  if (x > 1500) return homeY(x - HX, z - HZ); { const dx = x - PIT.x, dz = z - PIT.z; if (dx * dx + dz * dz < (PIT.R + 8) ** 2) return rawY(x, z); } // the Borehole's road is drawn on its own, and finely
   const u = x / GNET, v = z / GNET, i = Math.floor(u), j = Math.floor(v); let h = netY(cornerY(i, j), cornerY(i + 1, j), cornerY(i, j + 1), cornerY(i + 1, j + 1), u - i, v - j);
   return HOLES.length ? h - holeDip(x, z) : h;
 }
 const holeDip = (x, z) => { let h = 0; for (const o of HOLES) { const q = Math.hypot(x - o.x, z - o.z); if (q < o.r) h += 1.05 * ss(o.r, o.r * .5, q); } return h; }; // where the lock's crust has given way
 /* Whether a way is too steep is still judged by the finer sum. By the net, far more of the mesas could be walked up, and they are meant to be in the way. */
-const climbY = (x, z) => x > 1500 ? 0 : rawY(x, z) - (HOLES.length ? holeDip(x, z) : 0);
+const climbY = (x, z) => x > 1500 ? homeY(x - HX, z - HZ) : rawY(x, z) - (HOLES.length ? holeDip(x, z) : 0);
 /* How something on its feet follows the ground: softly, but never deeper in it than m. */
 const rise = (y, g, k, dt, m = .1) => Math.max(damp(y, g, k, dt), g - m);
 const regionAt = (x, z) => Math.hypot(x - 230, z + 280) < 215 ? 'foundry' : Math.hypot(x - 260, z - 240) < 240 ? 'rail' : 'ash';
@@ -113,7 +113,7 @@ function offFace(o) { const g = groundY(o.x, o.z), q = .8; let X = 0, Z = 0; for
 /* Distance along a ray to the first solid, and optionally to the ground. */
 function castWorld(ox, oy, oz, dx, dy, dz, max, ground) {
   let best = max; const seen = new Set(); for (let t = 0; t <= max; t += 6) { const l = cells2.get(ck(ox + dx * t, oz + dz * t)); if (!l || seen.has(l)) continue; seen.add(l);
-    for (const k of l) { if (seen.has(k)) continue; seen.add(k); if (k.r) { const px = k.x - ox, pz = k.z - oz, hl = Math.hypot(dx, dz) || 1e-6, b = (px * dx + pz * dz) / hl, m = px * px + pz * pz - b * b; if (b < 0 || m > k.r * k.r) continue; const q = (b - Math.sqrt(k.r * k.r - m)) / hl, y = oy + dy * q; if (q > 0 && q < best && y > k.y && y < k.y + k.h) best = q; }
+    for (const k of l) { if (seen.has(k)) continue; seen.add(k); if (k.r) { const px = k.x - ox, pz = k.z - oz, hl = Math.hypot(dx, dz) || 1e-6, b = (px * dx + pz * dz) / hl, m = px * px + pz * pz - b * b; if (b < 0 || m > k.r * k.r) continue; const q = (b - Math.sqrt(k.r * k.r - m)) / hl, y = oy + dy * q; if (q > 0 && q < best && y > k.y && y < k.y + (!ground && k.hc || k.h)) best = q; }
       else { let a = 0, b = best; for (const [o, d, lo, hi] of [[ox, dx, k.x0, k.x1], [oy, dy, k.y, k.y + (!ground && k.hc || k.h)], [oz, dz, k.z0, k.z1]]) { if (Math.abs(d) < 1e-7) { if (o < lo || o > hi) { a = 1e9; break; } } else { let p = (lo - o) / d, q = (hi - o) / d; if (p > q) [p, q] = [q, p]; a = Math.max(a, p); b = Math.min(b, q); } } if (a < b && a > 0) best = a; } } }
   if (ground) for (let t = 1.5, p = 0; t < best; p = t, t += 1.2 + t * .02) if (oy + dy * t < groundY(ox + dx * t, oz + dz * t)) { let a = p, b = t; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (oy + dy * m < groundY(ox + dx * m, oz + dz * m)) b = m; else a = m; } return b; } return best;
 }

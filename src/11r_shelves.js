@@ -35,5 +35,5 @@ function drawShelves() { // as much of the stock as there is room for
   g.traverse(o => { if (o.isMesh && o.material !== SHELF.paint) o.receiveShadow = true; }); rnd = r0;
 }
 function stepShelf(dt) { // the lamp over the bench moves to the shelves when he does
-  const on = P.x - HX < -4.5 && P.z - HZ > 17 ? 1 : 0; if (SHELF.k === on) return; const k = SHELF.k = clamp(SHELF.k + (on ? dt : -dt) * 2.6), l = lamps[1], s = k > .5; l.position.set(HX + (s ? SHX + 4.4 : -8.4), s ? 6.4 : 3.7, HZ + (s ? SHZ - .4 : 14.6)); l.intensity = 60 * Math.abs(1 - 2 * k) * (s ? 2.5 : 1);
+  const on = P.x - HX < -4.5 && P.z - HZ > 17 ? 1 : 0; if (SHELF.k === on) return; const k = SHELF.k = clamp(SHELF.k + (on ? dt : -dt) * 2.6), l = lamps[1], s = k > .5; l.position.set(HX + (s ? SHX + 4.4 : -9.6), s ? 6.4 : 3.9, HZ + (s ? SHZ - .4 : 12.7)); l.intensity = 60 * Math.abs(1 - 2 * k) * (s ? 2.5 : 1);
 }

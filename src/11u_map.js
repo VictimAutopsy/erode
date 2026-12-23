@@ -8,7 +8,7 @@ CLIP.map = { d: 1, loop: true, lh: [[0, .6, 1.8, 1.1]], tr: [[0, .12, 0, 0]], hd
 
 /* ---- where it goes: beside him, as large as there is room for, lying on the slope of the ground ---- */
 function mapSpot() {
-  const home = G.place === 'hollow', sh = P.sideK < 0 ? -1 : 1, top = (x, z) => P.ride ? P.y : Math.max(groundY(x, z) + (home ? .06 : 0), home ? -1e9 : waterAt(x, z)); let best = null, bs = -1e9;
+  const home = G.place === 'hollow', sh = P.sideK < 0 ? -1 : 1, top = (x, z) => P.ride ? P.y : Math.max(groundY(x, z), home ? -1e9 : waterAt(x, z)); let best = null, bs = -1e9;
   for (const turn of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 3.1]) for (const side of [sh, -sh]) for (const r of P.ride ? [.72] : home ? [.8, .62, .46] : [1, .8, .62, .46]) {
     const yaw = cam.yaw + turn, R = MAPR * r, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw) * side, rz = -Math.sin(yaw) * side, x = P.x + rx * (R + .72) + fx * R * .46, z = P.z + rz * (R + .72) + fz * R * .46;
     let m = 0, gx = 0, gz = 0, xx = 0, n = 0; const Y = []; for (const [q, c] of [[0, 1], [.5, 7], [.95, 13]]) for (let i = 0; i < c; i++) { const a = i / c * TAU + q, X = Math.cos(a) * q * R, Z = Math.sin(a) * q * R, y = top(x + X, z + Z); Y.push([X, Z, y]); m += y; gx += X * y; gz += Z * y; xx += X * X; n++; }
