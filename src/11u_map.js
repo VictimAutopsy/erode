@@ -22,7 +22,7 @@ function mapSpot() {
   } return best;
 }
 function mapFull(x, y, z, R) { // how much stands where the picture would lie
-  let b = 0; const seen = new Set(); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of cells2.get(ck(x + i * R, z + j * R)) || []) { if (seen.has(k)) continue; seen.add(k); const up = k.y + k.h - y; if (up < .1 || k.y > y + 3.2) continue; const d = k.r ? Math.hypot(k.x - x, k.z - z) - k.r : Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1)); if (d < R) b += (.15 + (1 - Math.max(0, d) / R) * (k.r ? 1 + 2.4 * Math.min(1, k.r / 1.6) : 3.4)) * clamp(.35 + up * .65, 0, 1); } return b;
+  let b = 0; const seen = new Set(); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of cells2.get(ck(x + i * R, z + j * R)) || []) { if (seen.has(k)) continue; seen.add(k); const up = k.y + k.h - y; if (up < (k.flat ? .3 : .1) || k.y > y + 3.2) continue; const d = k.r ? Math.hypot(k.x - x, k.z - z) - k.r : Math.hypot(Math.max(k.x0 - x, 0, x - k.x1), Math.max(k.z0 - z, 0, z - k.z1)); if (d < R) b += (.15 + (1 - Math.max(0, d) / R) * (k.r ? 1 + 2.4 * Math.min(1, k.r / 1.6) : 3.4)) * clamp(.35 + up * .65, 0, 1); } return b;
 }
 const mapDist = (r, e) => 12.2 * (.25 + .75 * r) * (1 + .13 * ss(.72, 1.15, e)) * Math.max(1, 1.5 / (innerWidth / innerHeight));
 

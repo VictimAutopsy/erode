@@ -47,8 +47,12 @@ It ships three ways from the same source:
 - **The map** is a hologram his eye throws on the ground (the owner's idea, after the map in The Division's first demo), not a page. It shows
   only land he has walked (`knownMap`, 8 m squares, kept as `erode.known`); relays he silences unveil what they watched. A new place needs
   nothing: its small copy is made from the real building (`shrunk`). `mapD` must stay the same sums as the shaders in `11t`. While it is
-  open the world runs at 4 %, and a blow or a grab ends it. `tests/holo.js` guards it (`keys`, `pad`, `known`, `spots`).
+  open the world runs at 4 %, and a blow or a grab ends it. `tests/holo.js` guards it (`keys`, `more`, `pad`, `known`, `spots`).
 - `window.ERODE` hands the insides to the tests. `NODRAW=1` runs a test without drawing, which is many times faster.
+- **What he stands on is what is drawn.** `groundY` gives the ground as the chunks draw it (flat pieces 2.67 m wide); `rawY` is the finer sum behind it, only for
+  corners, far views and what is too steep. Loose stone is solid in its real shape (`addStone`), low stones and floors are stood on (`floorY`, `q.flat`).
+  Anything new he could walk on or into needs one of these. `tests/stand.js` guards it (`valley`, `stones`, `places`, `walk`).
+- Lines are long, so a `//` in the middle of one silently swallows the rest: `build.sh` refuses code after such a comment. Use `/* */`.
 - Look at pictures of what you changed, at Deck size and at 3840 × 2160: `tests/pair.js` draws the same view at both.
 
 ## Sending a new version to installed games

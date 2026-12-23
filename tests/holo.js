@@ -1,4 +1,4 @@
-// the map his eye throws on the ground. args: keys | pad | known | spots
+// the map his eye throws on the ground. args: keys | more | pad | known | spots
 const which=process.argv[2]||'keys';
 require('./shot')({viewport:{width:1280,height:800}},async p=>{const Q=(f,a)=>p.evaluate(f,a);let bad=0;const ok=(n,v,x)=>{if(v!==true)bad++;console.log(v===true?'ok  ':'FAIL',n,v===true?'':JSON.stringify(v),x===undefined?'':JSON.stringify(x))};
 p.on('pageerror',e=>{bad++;console.log('PE',e.stack.slice(0,500))});
@@ -26,6 +26,8 @@ if(which==='keys'){ await boot();await out();
  // closing
  await p.keyboard.press('Escape');s=await S();ok('Esc gives him back at once',s.m==='play'&&!s.on||s);await Q(()=>run(1.2));s=await S();ok('the picture folds in',!s.vis&&s.k===0&&s.op===0||s);ok('light, view and lens as they were',(await lights())===L0||[L0,await lights()]);ok('the names are gone',await Q(()=>getComputedStyle(document.getElementById('atlas')).display)==='none');
  {await Q(()=>{const m=E.S.mark;go(m.x+60,m.z,Math.PI/2);run(.3)});ok('the mark shows out there, and only the mark',await Q(()=>{const c=document.getElementById('marks').getContext('2d'),t=[],f=c.constructor.prototype.fillText,s=c.constructor.prototype.stroke;let n=0;c.fillText=function(a){t.push(a);return f.apply(this,arguments)};c.stroke=function(){n++;return s.apply(this,arguments)};E.drawMarks();delete c.fillText;delete c.stroke;return E.hud.marked===true&&n===1&&/ m$/.test(t[0])||[n,t]}));await Q(()=>{const m=E.S.mark;go(m.x+5,m.z);run(.3)});ok('and goes when he gets there',(await S()).mark===null);}
+}
+if(which==='more'){ await boot();await out();
  // both screens
  await Q(()=>{go(-240,-20,-1.1);run(.3);quiet()});await p.keyboard.press('KeyM');await Q(()=>run(.6));await p.keyboard.press('KeyQ');await Q(()=>run(.1));s=await S();ok('Q: the load screen, with nothing left of the map',s.m==='load'&&!s.vis&&s.k===0||s);await p.keyboard.press('Tab');await Q(()=>run(2));ok('Tab: the map again',(await S()).m==='atlas'&&(await S()).op===1);await p.mouse.click(...await Q(()=>{const r=document.querySelector('#atlasT').getBoundingClientRect();return[r.left+9,r.top+9]}));await Q(()=>run(.1));ok('Load tab',(await S()).m==='load');await p.keyboard.press('Escape');await Q(()=>run(.2));ok('out',(await S()).m==='play');
  await p.keyboard.press('Tab');await Q(()=>run(2));await p.mouse.click(...await Q(()=>{const r=document.querySelector('#atlasX').getBoundingClientRect();return[r.left+30,r.top+15]}));await Q(()=>run(1));ok('Done',(await S()).m==='play'&&!(await S()).mark);
