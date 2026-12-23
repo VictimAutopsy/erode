@@ -29,7 +29,7 @@ for (const t of [farRT, topRT[2]]) renderer.initRenderTarget(t); renderer.setRen
   #if defined( USE_FOG )
     uniform highp sampler2D airTopT; uniform vec4 airTp;
     /* How much of the sky is over a spot: the heights round it, close by and further, against its own. */
-    float airOpen( vec3 w ) { vec2 u = ( w.xz - airTp.xy ) * airTp.z + .5, e = abs( u - .5 ); float f = smoothstep( .5, .44, max( e.x, e.y ) ) * airSd.w; if ( f <= 0. ) return 1.;
+    float airOpen( vec3 w ) { vec2 u = ( w.xz - airTp.xy ) * vec2( airTp.z, - airTp.z ) + .5, e = abs( u - .5 ); float f = smoothstep( .5, .44, max( e.x, e.y ) ) * airSd.w; if ( f <= 0. ) return 1.;
       vec4 m = texture2D( airTopT, u ); float h = w.y - airTp.w + .25; vec2 d = max( m.xz - h, 0. ), v = max( m.yw - m.xz * m.xz, .02 ), p = v / ( v + d * d ); return mix( 1., min( p.y, .35 + .65 * p.x ), f ); }
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
       uniform highp sampler2DShadow airFarT; uniform highp sampler2D airLandT; uniform mat4 airFm; uniform vec4 airLs;

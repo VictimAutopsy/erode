@@ -48,6 +48,14 @@ It ships three ways from the same source:
   only land he has walked (`knownMap`, 8 m squares, kept as `erode.known`); relays he silences unveil what they watched. A new place needs
   nothing: its small copy is made from the real building (`shrunk`). `mapD` must stay the same sums as the shaders in `11t`. While it is
   open the world runs at 4 %, and a blow or a grab ends it. `tests/holo.js` guards it (`keys`, `more`, `pad`, `known`, `spots`).
+- **How it looks is made on the graphics chip.** `04d_air` changes the shaders of every built-in material once: haze, the far shadows, how much sky is over a spot. `04e_land`
+  bakes the ground's layers and `04f_works` those of walls, floors, metal and bark, into texture arrays while loading (`TEX=256` in a test makes them small and quick).
+  A copy of such a material is made with `metal(kind, colour)` or `kin(m)`: `clone()` forgets the shader.
+- **Few triangles for the same picture.** Stone comes in three finenesses (`lod`, `FINE()`), what stands inside a building is only drawn from near (`Site.done`, `userData.inside`),
+  things in rows are split into squares (`makeCells`), and big things far off are swapped for simple ones (`farOff`). `node tests/tri.js` counts them.
+- **Picture quality** (`GFX` in `01_core`): Automatic is for the Deck and watches the frame rate. Ultra and "Can it run ERODE?" are for strong computers; their finer textures, stone and
+  soft shadows come at the next start. If a start with them does not get as far as the title, or the graphics chip gives up, the game goes back to High by itself (`erode.trying`, `tooMuch`).
+- The maps in `07c_light` are drawn from above and from the sun when he has walked some way. The one from above runs from south to north: `z` is turned round when it is read.
 - `window.ERODE` hands the insides to the tests. `NODRAW=1` runs a test without drawing, which is many times faster.
 - **What he stands on is what is drawn.** `groundY` gives the ground as the chunks draw it (flat pieces 2.67 m wide); `rawY` is the finer sum behind it, only for
   corners, far views and what is too steep. Loose stone is solid in its real shape (`addStone`), low stones and floors are stood on (`floorY`, `q.flat`).
@@ -79,7 +87,10 @@ This repository can be read by anyone. Nothing private goes in it: no names, add
 |---|---|
 | `00`–`03` | version, loading, maths, settings, the subsystems that replace health, sound |
 | `04`–`05` | renderer, textures, geometry helpers, all the models, animation |
+| `04d`, `04e`, `04f` | light and air in every material; the ground's layers; walls, floors, metal, bark |
 | `06` | sky, ground, places, what grows, the five far places |
+| `06ab`, `06ac`, `06da` | cliffs and stones; cars; the small things people left in the rooms |
+| `07c` | what the light reads: the wide shadow, the shadow of the land, what is overhead |
 | `07`–`08` | particles, automatic resolution, the picture after it is drawn (glow, grade, sharpening) |
 | `09`–`10` | the player, aiming, the common machines, warnings before an attack |
 | `11` | what can be found and carried, the big machines, Tally, saved trips, the load screen, shelves |
