@@ -1,6 +1,6 @@
 /* ---------- 12f. The Procession: street lamps that left their posts and walk to the Minster. They are not dangerous. What answers them is. ---------- */
 const PN = 15, PSP = 2.9, STR = 1.9, HIPY = 1.63, LG = { a: .69, b: .54, m: .46 }, pro = { on: false, S: 0, stop: 0, broken: false, pts: [], len: [], L: 0, y: [], red: 0, in: 0, told: false, songT: 0, x: 0, z: 0 };
-const mossPaint = mossy(armorMat.clone()), MOSS = [0x5c7038, 0x4a5e30, 0x6c7c40];
+const mossPaint = mossy(metal('armor')), MOSS = [0x5c7038, 0x4a5e30, 0x6c7c40];
 /* Things that hang and things that grow, shared with the Almoner. */
 const clump = (r, seed, flat = .55) => { const g = ball(r, MOSS[seed % 3]), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .32 * Math.sin(x / r * 3.1 + seed) * Math.cos(z / r * 2.7 + seed * 2) + .14 * Math.sin(y / r * 6 + seed); p.setXYZ(i, x * k, y * k * flat, z * k); } g.computeVertexNormals(); return g; };
 const tuft = (k, x, y, z, h, n = 7) => { for (let i = 0; i < n; i++) k.add(cone(.011 + h * .03, h * R(.6, 1.15), MOSS[i % 3], 3).translate(0, h * .4, 0), x + R(-.05, .05), y, z + R(-.05, .05), R(-.6, .6), R(TAU), R(-.6, .6)); };

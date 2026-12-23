@@ -1,7 +1,7 @@
 /* ---------- 5f. Giants ---------- */
 const HAUL = { a: 6.4, b: 9.2, y: 9.6, deck: 1.35, w: 4.1, l: 11 };
 /* While you ride, cargo standing between the camera and the brute dissolves instead of blocking the view. */
-const cargoCut = { value: 0 }, cargoMat = armorMat.clone(); cargoMat.onBeforeCompile = s => { s.uniforms.cut = cargoCut; s.fragmentShader = 'uniform float cut;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', 'if(cut>.1&&vViewPosition.z<cut-.9){float r=length(vViewPosition.xy)/max(vViewPosition.z,.01);if(fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>smoothstep(.38,.75,r))discard;}'); };
+const cargoCut = { value: 0 }, cargoMat = metal('armor'), cargoOld = cargoMat.onBeforeCompile; cargoMat.customProgramCacheKey = () => 'cargo'; cargoMat.onBeforeCompile = s => { cargoOld(s); s.uniforms.cut = cargoCut; s.fragmentShader = 'uniform float cut;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', 'if(cut>.1&&vViewPosition.z<cut-.9){float r=length(vViewPosition.xy)/max(vViewPosition.z,.01);if(fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>smoothstep(.38,.75,r))discard;}'); };
 function buildHauler() { // a walking freighter: six legs, a hull like a ship, and ninety years of cargo nobody ordered
   rnd = mulberry(606); const c = INK, root = new Group(), body = bone('Hull', root, 0, HAUL.y, 0), k = new Kit();
   const sec = (z, w, t, b) => [[-w, t], [w, t], [w * 1.04, t - .7], [w * .8, b + .5], [w * .45, b], [-w * .45, b], [-w * .8, b + .5], [-w * 1.04, t - .7]].map(([x, y]) => [x, y, z]);

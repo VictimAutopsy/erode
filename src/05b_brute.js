@@ -11,7 +11,7 @@ function hand(parent, s, mat, B, k) { // palm, three fingers and a thumb, two jo
 function curl(H, c) { for (const f of H.fingers) { if (f.th) { f.a.rotation.set(-.75 + c * .35, 0, -f.s * (.1 + c * .5)); f.b.rotation.z = -f.s * (.1 + c * .8); } else { f.a.rotation.z = -f.s * (.12 + c * 1.15); f.b.rotation.z = -f.s * (.16 + c * 1.35); } } }
 function buildBrute(iron = ironMat, base = armorMat) {
   const root = new Group(), B = {}, mats = {}, plates = [], tapes = {}, eyes = {}, jig = [];
-  for (const id of IDS) { mats[id] = base.clone(); tapes[id] = []; } const body = mats.core = base.clone();
+  for (const id of IDS) { mats[id] = kin(base); tapes[id] = []; } const body = mats.core = kin(base);
   const plate = (id, parent, thr, build) => { const k = new Kit(); build(k); const m = k.mesh(mats[id], parent); plates.push({ id, thr, m }); return m; };
   const wrap = (id, parent, r, h, y, z = 0) => { const k = new Kit(); for (let i = 0; i < 4; i++) k.add(lathe([[r * R(.99, 1.04), -h * .2], [r * R(1.01, 1.05), h * .2]], 12, 0xffffff), R(-.01, .01), y + (i - 1.5) * h * .27, z, R(-.16, .16), R(1), R(-.16, .16)); const m = k.mesh(tapeMat, parent); m.visible = false; tapes[id].push(m); };
   const bolts = (k, pts, z, r = .024) => { for (const [x, y, q] of pts) k.add(bolt(r), x, y, q ?? z, X90); return k; };

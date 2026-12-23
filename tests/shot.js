@@ -7,6 +7,8 @@ window.Worker=class{constructor(u){this.r=nodraw?null:new RW(u);if(this.r){this.
 if(process.env.NODRAW)await p.addInitScript(()=>{for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{}});p.on('console',m=>['error','warning'].includes(m.type())&&log.push(m.text().slice(0,600)));p.on('pageerror',e=>log.push('PAGEERR '+e.stack.slice(0,600)));
 await p.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:fs.readFileSync(__dirname+'/../lib/three.module.min.js')}));
 await p.route('https://fonts.g*/**',r=>r.abort());
+// surfaces are worked out by the graphics chip; done in software, small ones will do. TEX=1024 for the real size
+await p.addInitScript(t=>{try{localStorage.setItem('erode.tex',t)}catch(e){}},process.env.TEX||'256');
 if(process.env.INITJS)await p.addInitScript({path:process.env.INITJS});
 await p.goto('file://'+(process.env.PG||require('path').join(__dirname,'../index.html')));
 if(log.some(l=>/^PAGEERR/.test(l))){console.log('BROKEN PAGE '+log.join('\n'));return b.close()}

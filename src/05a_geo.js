@@ -1,11 +1,13 @@
 /* ---------- Materials ---------- */
-const armorMat = new THREE.MeshStandardMaterial({ map: texArmor.map, normalMap: texArmor.normalMap, roughness: .55, metalness: .42, vertexColors: true, emissive: 0xff5a14, emissiveMap: texArmor.glow, emissiveIntensity: 0 });
-const ironMat = new THREE.MeshStandardMaterial({ map: texRust.map, normalMap: texRust.normalMap, roughness: .62, metalness: .5, vertexColors: true });
+/* Every kind of metal is made from these three: painted plate, machined iron and weathered stone (04f). `metal` makes another of the same kind. */
+const metal = (kind, color) => { const m = plainMat(); m.kind = kind; if (color !== undefined) m.color.set(color); if (kind === 'armor') { m.emissive.set(0xff5a14); m.emissiveMap = texArmor.glow; m.emissiveIntensity = 0; return worked(m, 'armor', 7, { alt: 8, at: .6, wide: .06, own: 1, wear: 1, gain: 1.32 }); } return worked(m, 'iron', 12, { alt: 8, at: .6, wide: .07, own: 1, wear: 1, gain: 1.15 }); };
+const kin = m => metal(m.kind, m.color); // another of the same, with a colour and a glow of its own
+const armorMat = metal('armor'), ironMat = metal('iron');
 const tapeMat = new THREE.MeshStandardMaterial({ color: 0x8d9191, roughness: .45, metalness: .45 });
 const hot = (hex, k) => new THREE.MeshBasicMaterial({ color: new Color(hex).multiplyScalar(k) });
 const INK = { iron: 0xa39c94, dark: 0x5c5650, rust: 0xa89a90, copper: 0xf0a070, brass: 0xe6c27c, armor: 0xcfccc2, plate: 0x8f8b84, scrap: 0xb59a86, steel: 0xd8d5cf, yellow: 0xe0b860 };
 
-const rockMat = new THREE.MeshStandardMaterial({ map: texStone.map, normalMap: texStone.normalMap, roughness: .95, vertexColors: true });
+const rockMat = worked(plainMat(), 'rock', 3, { land: 1, k: .8 });
 /* ---------- 5. Models ---------- */
 function prep(g, color, uv = .6, faceted = true) { // everything ends up non-indexed with pos/normal/uv/colour so parts can merge
   if (g.index) g = g.toNonIndexed(); if (faceted) { g.deleteAttribute('normal'); g.computeVertexNormals(); }
@@ -27,14 +29,23 @@ function hewn(w, h, d, { top = 1, bot = 1, topZ = top, botZ = bot, bev = .28, ja
   }
   return prep(g, color, uv);
 }
-const box = (w, h, d, c) => prep(new THREE.BoxGeometry(w, h, d), c, .7);
+const flatBox = (w, h, d, c) => prep(new THREE.BoxGeometry(w, h, d), c, .7);
+/* No edge in the world is sharp: a box of any size to speak of has its edges taken off, so that they catch the light and wear first. */
+const CHAM = (() => { const F = [], q = (a, b, c, d, w) => F.push([a, b, c, w], [a, c, d, w]); for (let k = 0; k < 3; k++) for (const s of [1, -1]) { const u = (k + 1) % 3, v = (k + 2) % 3, P = (a, b) => { const o = [0, 0, 0, 0, 0, 0]; o[k] = s; o[u] = a; o[v] = b; o[3 + u] = 1; o[3 + v] = 1; return o; }; const r = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)]; s > 0 ? q(...r, 0) : q(r[3], r[2], r[1], r[0], 0); }
+  for (let k = 0; k < 3; k++) { const u = (k + 1) % 3, v = (k + 2) % 3; for (const a of [1, -1]) for (const b of [1, -1]) { const P = (e, t) => { const o = [0, 0, 0, 0, 0, 0]; o[k] = e; o[u] = a; o[v] = b; o[3 + k] = 1; o[3 + (t ? v : u)] = 1; return o; }; const r = [P(-1, 1), P(1, 1), P(1, 0), P(-1, 0)]; a * b > 0 ? q(r[0], r[3], r[2], r[1], 1) : q(...r, 1); } }
+  for (const a of [1, -1]) for (const b of [1, -1]) for (const c of [1, -1]) { const P = t => { const o = [a, b, c, 1, 1, 1]; o[3 + t] = 0; return o; }; a * b * c > 0 ? F.push([P(0), P(1), P(2), 1]) : F.push([P(0), P(2), P(1), 1]); } return F; })();
+function box(w, h, d, c) {
+  const m = Math.min(w, h, d); if (m < .055) return flatBox(w, h, d, c); const e = Math.min(.03, m * .1), P = new Float32Array(CHAM.length * 9), W = new Float32Array(CHAM.length * 3), H = [w / 2, h / 2, d / 2]; let i = 0;
+  for (const f of CHAM) for (let k = 0; k < 3; k++) { const o = f[k]; W[i / 3] = f[3]; for (let a = 0; a < 3; a++) P[i++] = o[a] * (H[a] - (o[3 + a] ? e : 0)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const o = prep(g, c, .7); o.setAttribute('wear', new THREE.BufferAttribute(W, 1)); return o;
+}
 const cyl = (a, b, h, c, n = 10, open) => prep(new THREE.CylinderGeometry(a, b, h, n, 1, !!open), c, 1, n < 7);
 const cone = (r, h, c, n = 5) => prep(new THREE.ConeGeometry(r, h, n), c, 1);
 const ball = (r, c) => prep(new THREE.IcosahedronGeometry(r, 1), c, 1);
 const torus = (r, t, c, arc = TAU, n = 14, m = 6) => prep(new THREE.TorusGeometry(r, t, m, n, arc), c, 1, false);
 const tube = (pts, r, c, seg = 9) => prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), seg, r, 5), c, 1, false);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new V3(), _s = new V3(1, 1, 1);
-function merge(list) { let n = 0; for (const g of list) n += g.attributes.position.count; const o = new THREE.BufferGeometry(); for (const [k, z] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = new Float32Array(n * z); let i = 0; for (const g of list) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } o.setAttribute(k, new THREE.BufferAttribute(a, z)); } o.computeBoundingSphere(); return o; }
+function merge(list) { let n = 0; for (const g of list) n += g.attributes.position.count; const o = new THREE.BufferGeometry(); for (const [k, z] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = new Float32Array(n * z); let i = 0; for (const g of list) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } o.setAttribute(k, new THREE.BufferAttribute(a, z)); } if (list.some(g => g.attributes.wear)) { const a = new Float32Array(n); let i = 0; for (const g of list) { if (g.attributes.wear) a.set(g.attributes.wear.array, i); i += g.attributes.position.count; } o.setAttribute('wear', new THREE.BufferAttribute(a, 1)); } o.computeBoundingSphere(); return o; }
 /* Collects parts and emits one merged mesh. */
 class Kit {
   constructor() { this.l = []; }
@@ -60,12 +71,13 @@ function crease(g, color, uv = .6, ang = .62) {
   const cs = Math.cos(ang); for (let k = 0; k < n; k++) { const f = fn[F[k]]; let x = 0, y = 0, z = 0; for (const q of g.keys[k]) if (q.dot(f) > cs) { x += q.x * q.w; y += q.y * q.w; z += q.z * q.w; } const l = Math.hypot(x, y, z) || 1; N[k * 3] = x / l; N[k * 3 + 1] = y / l; N[k * 3 + 2] = z / l; } g.keys = null;
   const U = new Float32Array(n * 2), C = new Float32Array(n * 3), col = new Color(color ?? 0xffffff), tone = R(.88, 1.1), off = R(4), sh = g.attributes.shade;
   for (let i = 0; i < n; i += 3) { const f = fn[i / 3], ax = Math.abs(f.x), ay = Math.abs(f.y), az = Math.abs(f.z), m = ax > ay && ax > az ? 0 : ay > az ? 1 : 2; for (let k = i; k < i + 3; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), s = tone * (sh ? sh.getX(k) : 1), w = s > 1.2 * tone ? .35 : 0; U[k * 2] = (m === 0 ? z : x) * uv + off; U[k * 2 + 1] = (m === 1 ? z : y) * uv + off * .7; C[k * 3] = lerp(col.r, .72, w) * s; C[k * 3 + 1] = lerp(col.g, .68, w) * s; C[k * 3 + 2] = lerp(col.b, .62, w) * s; } }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', p); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.BufferAttribute(U, 2)); o.setAttribute('color', new THREE.BufferAttribute(C, 3)); return o;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', p); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.BufferAttribute(U, 2)); o.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (g.attributes.wear) o.setAttribute('wear', g.attributes.wear); return o;
 }
-const strips = (rings, shades, closeA, closeB) => { // rings: arrays of [x,y,z] with equal length
-  const P = [], S = [], n = rings[0].length, tri = (a, b, c, s) => { P.push(...a, ...b, ...c); S.push(s, s, s); }; for (let i = 0; i < rings.length - 1; i++) { const a = rings[i], b = rings[i + 1], s = shades[i] ?? 1; for (let j = 0; j < n; j++) { const k = (j + 1) % n; tri(a[j], a[k], b[k], s); tri(a[j], b[k], b[j], s); } }
-  const cap = (r, flip, s) => { const c = [0, 0, 0]; for (const p of r) for (let i = 0; i < 3; i++) c[i] += p[i] / n; for (let j = 0; j < n; j++) { const k = (j + 1) % n; flip ? tri(r[k], r[j], c, s) : tri(r[j], r[k], c, s); } }; if (closeA) cap(rings[0], true, closeA); if (closeB) cap(rings[rings.length - 1], false, closeB);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('shade', new THREE.Float32BufferAttribute(S, 1)); return g;
+const strips = (rings, shades, closeA, closeB) => { // rings: arrays of [x,y,z] with equal length. A bright strip is a bevel: its paint goes first, and that of the plate next to it; a dark one is a groove full of dirt
+  const P = [], S = [], W = [], n = rings[0].length, m = rings.length - 1, at = i => shades[i] ?? 1, tri = (a, b, c, s, x, y, z) => { P.push(...a, ...b, ...c); S.push(s, s, s); W.push(x, y, z); }, ed = i => (i > 0 && at(i - 1) > 1.2) || (i < m && at(i) > 1.2) ? .72 : (i > 0 && at(i - 1) < .6) || (i < m && at(i) < .6) ? -.35 : 0;
+  for (let i = 0; i < m; i++) { const a = rings[i], b = rings[i + 1], s = at(i), x = s > 1.2 ? 1 : s < .6 ? -1 : ed(i), y = s > 1.2 ? 1 : s < .6 ? -1 : ed(i + 1); for (let j = 0; j < n; j++) { const k = (j + 1) % n; tri(a[j], a[k], b[k], s, x, x, y); tri(a[j], b[k], b[j], s, x, y, y); } }
+  const cap = (r, flip, s, w) => { const c = [0, 0, 0]; for (const p of r) for (let i = 0; i < 3; i++) c[i] += p[i] / n; for (let j = 0; j < n; j++) { const k = (j + 1) % n; flip ? tri(r[k], r[j], c, s, w, w, 0) : tri(r[j], r[k], c, s, w, w, 0); } }; if (closeA) cap(rings[0], true, closeA, ed(0)); if (closeB) cap(rings[m], false, closeB, ed(m));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('shade', new THREE.Float32BufferAttribute(S, 1)); g.setAttribute('wear', new THREE.Float32BufferAttribute(W, 1)); return g;
 };
 /* Armour plate from any convex outline: bevelled rim, optional engraved panel line, optional bend and bulge. Faces +Z. */
 function shell(pts, { d = .1, bev = .025, groove = 0, gw = .022, gd = .014, bend = 0, bendX = 0, bulge = 0, seg = .14, color = INK.armor, uv = .6, raw, fn } = {}) {

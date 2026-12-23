@@ -33,26 +33,12 @@ function cells(u, v, n) { // tiling Worley: [F1, F2-F1, id]
 }
 const mix3 = (o, c, t) => { o[0] = lerp(o[0], c[0], t); o[1] = lerp(o[1], c[1], t); o[2] = lerp(o[2], c[2], t); };
 const TS = 512;
-const texStone = makeTex(TS, (u, v, o) => {
-  const w = .05 * (fbm(u * 6, v * 6, 3, 6) - .5), [, e, id] = cells(u + w, v + w, 4), f = fbm(u * 8, v * 8, 5, 8), g = vn(u * 90, v * 90, 90), crack = 1 - ss(.008, .042, e);
-  const s = 92 + f * 86 + g * 18 + id * 20; o[0] = s * 1.0; o[1] = s * .975; o[2] = s * .9;
-  mix3(o, [96, 104, 48], ss(.56, .72, fbm(u * 5 + 9, v * 5 + 3, 5, 5)) * (.45 + .4 * g)); mix3(o, [128, 74, 44], ss(.64, .76, fbm(u * 4 + 31, v * 4, 4, 4)) * .55);
-  mix3(o, [34, 30, 27], crack * .62); o[3] = f * .9 + g * .1 + id * .2 - crack * .55; }, TS / 110);
-const texRust = makeTex(TS, (u, v, o) => { // machined iron going to rust, oily in the hollows
-  const f = fbm(u * 6, v * 6, 5, 6), g = vn(u * 110, v * 110, 110), r = ss(.4, .64, fbm(u * 5 + 7, v * 5 + 2, 5, 5)), st = vn(u * 70, v * 4, 70), pit = ss(.72, .86, fbm(u * 24, v * 24, 3, 24)), oil = ss(.6, .74, fbm(u * 3 + 20, v * 3, 4, 3));
-  const s = 108 + f * 58 + g * 14 + st * 18; o[0] = s; o[1] = s * .955; o[2] = s * .905; mix3(o, [124 + g * 26, 82 + f * 24, 58], r * .74); mix3(o, [176, 104, 60], r * ss(.6, .8, g) * .3); mix3(o, [52, 38, 32], Math.max(ss(.62, .75, f) * .6, pit * .6)); mix3(o, [40, 34, 31], oil * .6);
-  o[3] = f * .4 + r * (.16 + g * .32) - pit * .25; o[5] = .42 + r * .45 + f * .14 - oil * .28 - st * .08; o[6] = .78 - r * .62 - oil * .1;
-}, TS / 300, false, true);
 const texArmor = makeTex(1024, (u, v, o) => { // painted steel: chipped to primer and bare metal, scratched, rain-streaked, dusty
   const f = fbm(u * 5, v * 5, 5, 5), g = vn(u * 180, v * 180, 180), cn = fbm(u * 13 + 3, v * 13, 5, 13), chip = ss(.655, .685, cn), core = ss(.715, .75, cn), rim = ss(.625, .655, cn) - chip, run = vn(u * 56, v * 3, 56) * ss(.45, .7, fbm(u * 3, v * 3 + 8, 3, 3));
   const sa = v * 170 - u * 24, scr = ss(.93, .985, vn(u * 7 + v * 3, sa, 0)) * ss(.5, .62, vn(u * 6, v * 6, 6)), sb = ss(.95, .99, vn(u * 160 + v * 40, v * 5 - u * 3, 0)) * ss(.52, .64, vn(u * 5 + 9, v * 5, 5)), dent = ss(.62, .8, fbm(u * 9 + 40, v * 9, 3, 9)), sc = Math.max(scr, sb);
   const s = 126 + f * 46 + g * 8; o[0] = s; o[1] = s * .985; o[2] = s * .935; mix3(o, [104, 74, 54], run * .55); mix3(o, [196, 190, 176], rim * .35); mix3(o, [168, 163, 154], sc * .6); mix3(o, [104, 80, 66], chip * .85); mix3(o, [150, 146, 140], core * .8 * g); mix3(o, [70, 52, 42], core * (1 - g) * .8);
   o[3] = .6 + f * .1 - chip * .1 - core * .05 - sc * .07 + g * .02 - dent * .12; o[4] = clamp(1 - ss(.0, .02, Math.abs(fbm(u * 4 + 6, v * 4, 4, 4) - .5)) + core * .5); o[5] = .56 + f * .22 + run * .15 - sc * .2 - core * g * .3 + (chip - core) * .15; o[6] = .28 + sc * .5 + core * g * .6 - chip * .1;
 }, 1024 / 150, true, true);
-const texAsh = makeTex(TS, (u, v, o) => {
-  const f = fbm(u * 5, v * 5, 5, 5), g = vn(u * 120, v * 120, 120), [a, , id] = cells(u, v, 22), peb = id > .8 ? 1 - ss(.1, .3, a) : 0, rip = .5 + .5 * Math.sin((v * 14 + fbm(u * 4, v * 4, 3, 4) * 3) * TAU);
-  const s = 118 + f * 56 + g * 24 + peb * 26 * id; o[0] = s; o[1] = s * .93; o[2] = s * .87; o[3] = f * .8 + peb * .22 + g * .09 + rip * .05;
-}, TS / 120);
 const texPlate = makeTex(TS, (u, v, o) => {
   const px = u * 3 % 1, py = v * 3 % 1, seam = Math.max(1 - ss(.0, .018, Math.min(px, 1 - px)), 1 - ss(.0, .018, Math.min(py, 1 - py))), f = fbm(u * 7, v * 7, 5, 7), r = ss(.42, .64, fbm(u * 4, v * 4 + 5, 5, 4)), g = vn(u * 130, v * 130, 130);
   const s = 88 + f * 50 + g * 16; o[0] = s; o[1] = s * .94; o[2] = s * .88; mix3(o, [112, 86, 68], r * .6); mix3(o, [28, 22, 19], seam * .8); o[3] = f * .4 + g * .08 - seam * .7;
