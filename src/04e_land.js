@@ -18,7 +18,9 @@ const landGL = `precision highp float;precision highp int;
   /* broken stones, one to a cell at most: height over the bed, and which stone */
   vec2 st(vec2 u,int P,int s,float full,float lo,float hi){vec2 x=u*float(P);ivec2 n=ivec2(floor(x));vec2 f=fract(x),best=vec2(0.);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ivec2 g=ivec2(i,j),c=wr(n+g,ivec2(P));float w=hf(c,s+3);if(w>full)continue;vec2 r=f-vec2(g)-.5-.7*(vec2(hf(c,s),hf(c,s+1))-.5);float z=mix(lo,hi,pow(hf(c,s+4),1.7)),a0=hf(c,s+5)*6.28,q=0.;for(int k=0;k<6;k++){float a=a0+(float(k)+.7*hf(c,s+6+k))*1.047;q=max(q,dot(r,vec2(cos(a),sin(a)))/(z*(.72+.4*hf(c,s+12+k))));}
       if(q<1.){float t=dot(r,vec2(cos(a0*3.),sin(a0*3.)))/z,h=z*(smoothstep(1.,.62,q)*.72+.28*(1.-q)+.22*t*(1.-q*q));if(h>best.x)best=vec2(h,hf(c,s+2));}}return best;}
-  float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}`;
+  float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+  /* short blades lying every way: how high, and a number of its own */
+  vec2 bl(vec2 u,int P,int s){vec2 x=u*float(P),b=vec2(0.);ivec2 n=ivec2(floor(x));vec2 f=fract(x);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++)for(int k=0;k<2;k++){ivec2 g=ivec2(i,j),c=wr(n+g,ivec2(P));int q=s+k*11;vec2 r=f-vec2(g)-vec2(hf(c,q),hf(c,q+1));float a=hf(c,q+2)*6.28,t=(r.x*cos(a)+r.y*sin(a))/.8;if(t<=0.||t>=1.)continue;float w=r.y*cos(a)-r.x*sin(a)+.3*t*t*(hf(c,q+4)-.5),e=1.-abs(w)/(.14*(1.-.9*t*t));if(e<=0.)continue;float h=(.3+.7*sin(t*2.7))*(.5+.5*hf(c,q+3))*(.55+.45*e);if(h>b.x)b=vec2(h,hf(c,q+5));}return b;}`;
 const landMix = { head: `
   void mat(int L,vec2 u,out vec3 c,out float h,out float r){
     float g1=vn(u,ivec2(512),91),g2=vn(u,ivec2(230),92),g3=vn(u,ivec2(110),93);c=vec3(1.);h=.5;r=.95;`, tail: `
@@ -41,9 +43,9 @@ const landMix = { head: `
   [[4], `/* old road: stones in tar, worn, cracked like a hide, the cracks full of sand */
       vec2 d,t,k,t2;float id,i2;ce(u,ivec2(130),1,.9,d,id,t);float ag=ss(.02,.2,d.y),f=fb(u,4,5,5),wo=ss(.42,.66,fb(u,3,4,9));vec2 v=u+.03*vec2(fb(u,6,3,11)-.5,fb(u,6,3,13)-.5);ce(v,ivec2(10),15,.9,k,i2,t2);float al=ss(.04,.0,k.y)*ss(.5,.62,fb(u,3,3,17)),l=abs(fb(u,3,5,19)-.5),lc=ss(.014,.002,l),l2=ss(.01,.002,abs(fb(u,5,5,25)-.47))*.8,cr=max(al,max(lc,l2));
       h=.6+.12*ag*(.5+.5*id)+.16*(f-.5)-.3*cr+.03*(g1-.5);c=mix(vec3(.5,.49,.5),mix(vec3(.78,.76,.74),vec3(1.1,1.04,.96),id),ag*(.35+.5*wo));c*=.8+.4*f;c*=1.+.3*(g1-.5);float ru=exp(-l*60.)+exp(-k.y*14.)*ss(.5,.62,fb(u,3,3,17));c=mix(c,vec3(1.35,1.18,.98)*(.75+.5*g2),min(1.,cr*.8+ru*.18));r=.86-.16*wo*ag+.1*cr;`],
-  [[5], `/* moss: cushions of small leaves, earth and dead needles between */
-      vec2 v=u+.03*vec2(fb(u,7,3,1)-.5,fb(u,7,3,2)-.5),d,t,l,tl;float id,li;ce(v,ivec2(9),3,.95,d,id,t);ce(u,ivec2(74),9,1.,l,li,tl);float cu=sqrt(clamp(d.y*2.1,0.,1.)),f=fb(u,18,5,14),lf=ss(.62,.1,l.x)*(.55+.45*li),ba=ss(.62,.76,fb(u,5,4,20)+.16*(1.-cu));vec2 tw=st(u,26,40,.1,.05,.3);
-      h=.2+.42*cu*(.75+.4*id)+.18*(f-.5)+.16*lf;h=mix(h,.16+.12*f+.04*g2,ba);c=vec3(.42+.75*lf*(.6+.6*f))*(.62+.5*cu);c*=mix(vec3(.86,1.,.8),vec3(1.3,1.12,.62),ss(.45,.8,id*.5+f*.5)*.8);c=mix(c,vec3(1.,.72,.5)*(.55+.6*f)*(.8+.5*g2),ba*.9);c=mix(c,vec3(1.25,.85,.5),ss(.0,.05,tw.x)*.7);h+=tw.x*.2;r=1.;`]
+  [[5], `/* moss and low grass: short blades every way over soft cushions, earth and dead needles between */
+      vec2 a=bl(u,30,9),b=bl(u+.37,52,31),e=bl(u+.71,84,53),m=a;b.x*=.86;e.x*=.7;if(b.x>m.x)m=b;if(e.x>m.x)m=e;float cu=ss(.22,.78,fb(u,6,4,3)),f=fb(u,18,5,14),ba=ss(.6,.76,fb(u,5,4,20)+.12*(1.-cu));vec2 tw=st(u,26,40,.08,.05,.3);
+      h=.16+.34*cu+.36*m.x+.1*(f-.5);h=mix(h,.14+.12*f+.04*g2+.1*e.x,ba);c=mix(vec3(.2,.23,.16),vec3(.86,1.02,.66)*(.62+.6*m.y),m.x)*(.66+.56*cu)*(.8+.4*f);c*=mix(vec3(.9,1.,.84),vec3(1.34,1.1,.6),ss(.72,.96,m.y)*.75);c=mix(c,vec3(1.,.72,.5)*(.5+.6*f)*(.8+.5*g2),ba*.85);c=mix(c,vec3(1.2,.85,.52),ss(.0,.05,tw.x)*.6);h+=tw.x*.16;r=1.;`]
 ] };
 /* Draws every kind of a list on a square of n by n and hands back two stacks of pictures: colour with height, and slope with roughness and either
    its small shadows or how much bare metal shows. */
