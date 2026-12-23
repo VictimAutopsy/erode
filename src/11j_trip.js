@@ -14,6 +14,7 @@ function tripLoad(t) {
   hud.seen = []; hud.key.clear(); for (let i = 0; i < t.seen.length; i += 2) { const x = t.seen[i] * CELL, z = t.seen[i + 1] * CELL, k = t.seen[i] + ',' + t.seen[i + 1]; hud.key.add(k); hud.seen.push({ k, x, z, hi: mesa(x, z) > .3, gr: lifeAt(x, z) > .45 }); }
   syncBloom(); bloomed = S.wardens.length; chunkQ = []; stream.i = null; stream(true); holdGun(S.gun); fitTools(golem, S.on); siteThings();
   for (const [x, z, done, k, a, b] of t.things) { if (k === 'c') { const o = crate(x, z, a, b); if (done) { o.done = true; o.g.children[1].visible = false; } } else if (k === 'b') spawnBig(a, x, z); else if (k === 's') { if (!S.shards.includes(a)) shardThing(a, x, z); } else if (k === 'n') noteThing(a, x, z); } for (const [x, z, k] of t.drops) dropSalvage(x, z, k);
+  if (!t.far) scatterLoot(s => s.bay);
   for (const s of SITES) { s.met = t.met.includes(s.id); const q = t.nodes.find(n => n[0] === s.id); if (q && s.nodes) s.nodes.forEach((n, i) => { n.hp = q[1][i] ?? n.hp; n.m.visible = n.hp > 0; }); }
   TRIP_G.forEach((k, i) => { if (t.g[i] !== null && t.g[i] !== undefined) G[k] = t.g[i]; }); farLoad(t.far); if (t.back) carry(t.back); if (t.hand) carry(t.hand); if (S.echo && !pools.Echo.length) new Echo(0, 0).recycle(); spawnGiants(); setLamps(); stepDoors(0); G.lull = G.t + 20; G.lk = G.kills; P.inv = 2; anim.play('wake'); hint(12);
   say('STILL OUT HERE', 'What was following you has lost the trail. The Choir has not gone back to sleep.', 4.5, 'var(--amber)'); G.dirT = 6;
