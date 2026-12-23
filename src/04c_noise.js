@@ -1,1 +1,3 @@
 const NOISE = 'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}';
+/* Rain on water: which way each spot leans, from the rings of the drops round it. */
+const RINGW = 'vec2 drops(vec2 p,float t){vec2 o=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?1.5:2.7)+float(k)*17.3,i=floor(q),f=fract(q);float n=t*(k==0?1.2:1.7)+hs(i+float(k)*5.)*9.,m=floor(n),a=n-m;vec2 c=.3+.4*vec2(hs(i+m*1.7),hs(i+m*2.9+31.)),d=f-c;float l=length(d),e=(l-a*.28)/.04;o+=d/max(l,.001)*sin(e*2.)*exp(-e*e)*(1.-a)*(1.-a);}return o;}';

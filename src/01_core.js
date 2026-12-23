@@ -44,12 +44,12 @@ const store = {
    near, fine: how far, in squares of 64 m, small things are laid out and stone is cut as finely as it can be. ss: how many times finer than the screen it is drawn. The last three hold from the next start on:
    stone: how finely it is cut. tex, texW: how fine the ground and the walls are. soft: how many looks the edge of a shadow takes, so that it blurs with the distance to what throws it. */
 const GFX = {
-  auto: { n: 'Automatic', d: 'Finds out what this machine can draw in time.', top: 1, most: 9999, least: 1, sh: 2048, ms: 4, near: 1.95, dense: 1, wide: 2048, sky: 1, ao: 2, dust: 4 },
+  auto: { n: 'Automatic', d: 'Finds out what this machine can draw in time.', top: 1, most: 9999, least: 1, sh: 2048, ms: 4, near: 1.95, dense: 1, wide: 2048, sky: 1, ao: 2, dust: 4, lamp: 1024 },
   low: { n: 'Low', d: 'For old laptops.', top: .7, most: 800, least: .85, sh: 1024, ms: 0, near: 1.35, dense: .5, wide: 1024, sky: 1, ao: 0, dust: 0 },
-  medium: { n: 'Medium', d: 'Fewer lines and less grass.', top: .85, most: 1200, least: 1, sh: 2048, ms: 2, near: 1.7, dense: .75, wide: 1024, sky: 1, ao: 2, dust: 4 },
-  high: { n: 'High', d: 'All the lines this screen has, always.', top: 1, most: 9999, least: 1, fixed: true, sh: 4096, ms: 4, near: 1.95, dense: 1, wide: 2048, sky: 1, ao: 2, dust: 3 },
-  ultra: { n: 'Ultra', d: 'For a strong graphics card in a big case.', top: 1, most: 9999, least: 1, fixed: true, sh: 4096, ms: 4, near: 2.7, fine: 2.1, dense: 1, wide: 4096, sky: 1, ao: 1, aoS: 3, aoT: 6, dust: 2, dustN: 28, stone: 2, tex: 2048, soft: 20 },
-  max: { n: 'Can it run ERODE?', d: 'Nothing is spared. It probably cannot.', top: 1, most: 9999, least: 1, fixed: true, ss: 2, sh: 8192, ms: 8, near: 4.4, fine: 4.4, dense: 1, wide: 8192, sky: 1, ao: 1, aoS: 6, aoT: 12, dust: 1, dustN: 64, stone: 3, tex: 4096, texW: 2048, soft: 48 },
+  medium: { n: 'Medium', d: 'Fewer lines and less grass.', top: .85, most: 1200, least: 1, sh: 2048, ms: 2, near: 1.7, dense: .75, wide: 1024, sky: 1, ao: 2, dust: 4, lamp: 512 },
+  high: { n: 'High', d: 'All the lines this screen has, always.', top: 1, most: 9999, least: 1, fixed: true, sh: 4096, ms: 4, near: 1.95, dense: 1, wide: 2048, sky: 1, ao: 2, dust: 3, lamp: 1024 },
+  ultra: { n: 'Ultra', d: 'For a strong graphics card in a big case.', top: 1, most: 9999, least: 1, fixed: true, sh: 4096, ms: 4, near: 2.7, fine: 2.1, dense: 1, wide: 4096, sky: 1, ao: 1, aoS: 3, aoT: 6, dust: 2, dustN: 28, lamp: 2048, stone: 2, tex: 2048, soft: 20 },
+  max: { n: 'Can it run ERODE?', d: 'Nothing is spared. It probably cannot.', top: 1, most: 9999, least: 1, fixed: true, ss: 2, sh: 8192, ms: 8, near: 4.4, fine: 4.4, dense: 1, wide: 8192, sky: 1, ao: 1, aoS: 6, aoT: 12, dust: 1, dustN: 64, lamp: 4096, stone: 3, tex: 4096, texW: 2048, soft: 48 },
 };
 const settings = Object.assign({ sens: 1, vol: .8, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, store.get('settings', {})); settings.gfx ??= 'auto'; settings.fps ??= false; const gfx = () => GFX[settings.gfx] || GFX.auto;
 /* A picture that is too much for the machine can bring it down while the game starts. Then the next start does without it. */

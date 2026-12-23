@@ -56,11 +56,20 @@ It ships three ways from the same source:
 - **Picture quality** (`GFX` in `01_core`): Automatic is for the Deck and watches the frame rate. Ultra and "Can it run ERODE?" are for strong computers; their finer textures, stone and
   soft shadows come at the next start. If a start with them does not get as far as the title, or the graphics chip gives up, the game goes back to High by itself (`erode.trying`, `tooMuch`).
 - The maps in `07c_light` are drawn from above and from the sun when he has walked some way. The one from above runs from south to north: `z` is turned round when it is read.
+- **Day and night** (`04da_clock`, asked for by the owner, who wants the day to be long): a trip starts in the afternoon, 45 minutes later the sun is down, the night is 20.
+  Everything follows from `G.t`, the seconds he has been out, so a kept trip needs nothing more. `DAY` holds the lengths, `SKYS` in `06a_sky` the colours for each height of the sun,
+  `LITE` how bright it is for things that are not lit by the lamps of three.js (water, smoke, ash). A shader of its own that draws something in the open has to be multiplied by it.
+- **Rain** (`07d_rain`) only comes at the end of a storm, or when a Warden falls. `AIR.wt` tells every material how wet it is. The bow stands opposite the light, only while
+  the sun shines into the rain, and stays by day once four Wardens are down.
+- **His lamp** (`09c_lamp`; `L`, or hold D-pad up) is a light in the shared shader (`airLamp` in `04d_air`), not one of three.js, so it costs nothing while it is off. Shaders of their
+  own take `LAMPG` and `LAMPU`. In the dark machines see half as far (`seenFar`), a lamp from further than by day, and hear better (`heardFar`).
 - `window.ERODE` hands the insides to the tests. `NODRAW=1` runs a test without drawing, which is many times faster.
 - **What he stands on is what is drawn.** `groundY` gives the ground as the chunks draw it (flat pieces 2.67 m wide); `rawY` is the finer sum behind it, only for
   corners, far views and what is too steep. Loose stone is solid in its real shape (`addStone`), low stones and floors are stood on (`floorY`, `q.flat`).
   Anything new he could walk on or into needs one of these. `tests/stand.js` guards it (`valley`, `stones`, `places`, `walk`).
 - Lines are long, so a `//` in the middle of one silently swallows the rest: `build.sh` refuses code after such a comment. Use `/* */`.
+- A captured mouse makes the headless browser flood itself with mouse moves, so `tests/shot.js` only pretends to capture it. At the lake every step also draws the mirror: skip
+  ahead in time somewhere else, or a picture takes minutes.
 - Look at pictures of what you changed, at Deck size and at 3840 × 2160: `tests/pair.js` draws the same view at both.
 
 ## Sending a new version to installed games
@@ -91,6 +100,7 @@ This repository can be read by anyone. Nothing private goes in it: no names, add
 | `00`–`03` | version, loading, maths, settings, the subsystems that replace health, sound |
 | `04`–`05` | renderer, textures, geometry helpers, all the models, animation |
 | `04d`, `04e`, `04f` | light and air in every material; the ground's layers; walls, floors, metal, bark |
+| `04da`, `07d`, `09c` | the clock; rain; his lamp and what the hour says |
 | `06` | sky, ground, places, what grows, the five far places |
 | `06ab`, `06ac`, `06da` | cliffs and stones; cars; the small things people left in the rooms |
 | `07c` | what the light reads: the wide shadow, the shadow of the land, what is overhead |

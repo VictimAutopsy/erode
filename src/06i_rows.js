@@ -1,7 +1,7 @@
 /* ---------- The Rows ----------
    Four hundred machines that heard the song and would not sing it. They pulled out their own receivers, walked here,
    stood in lines facing the sunrise and switched themselves off. Fourteen of them only sleep. */
-const RF = (l => [l[0] / Math.hypot(...l), l[1] / Math.hypot(...l)])([SUN.x, SUN.z]), RU = [-RF[1], RF[0]], RYAW = Math.atan2(RF[0], RF[1]), rowX = (u, v) => u * RU[0] + v * RF[0], rowZ = (u, v) => u * RU[1] + v * RF[1];
+const RF = (l => [l[0] / Math.hypot(...l), l[1] / Math.hypot(...l)])([DAWN.x, DAWN.z]), RU = [-RF[1], RF[0]], RYAW = Math.atan2(RF[0], RF[1]), rowX = (u, v) => u * RU[0] + v * RF[0], rowZ = (u, v) => u * RU[1] + v * RF[1];
 const ROWS = { s: siteBy.rows, men: [], live: [], poses: [], place: null };
 /* A pose is a flat list: hip height, hip pitch, chest xyz, neck xyz, arm L xyz, arm R xyz, elbows, thighs xz, knees, feet. */
 const RPOSE = [

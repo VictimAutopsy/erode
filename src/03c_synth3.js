@@ -34,7 +34,12 @@ SYN.holoNew = [1, mk(1.6, o => { for (let i = 0; i < 40; i++) { const u = i / 40
 SYN.holoTick = [2, mk(.12, o => { addModal(o, 0, mr(1840, 1980), { g: .5, d: .022, n: 3 }); addModal(o, .012, 2790, { g: .2, d: .03, n: 2 }); addNoise(o, 0, .008, { f0: 5200, m: 1, g: .25 }); })];
 SYN.holoMark = [1, mk(.8, o => { addModal(o, 0, 659, { g: .4, d: .16, n: 5, hard: .3 }); addModal(o, .07, 988, { g: .4, d: .26, n: 4, hard: .3 }); addThump(o, 0, 150, 70, .04, .45); addNoise(o, 0, .2, { f0: 1800, f1: 4600, m: 1, q: 1.6, g: .14, a: .02 }); })];
 SYN.holo = [1, () => { const o = Sx.buf(3.3); addVoice(o, 0, 3.3, { f: (t, s) => 130.8 * (1 + .0025 * Math.sin(s * 9)), form: (t, s) => [560 + 60 * Math.sin(s * 3.8), 1900, 3700], g: .35, a: .01, r: .01, breath: .2, det: [1, 1.5, 3.006], q: 4 }); addNoise(o, 0, 3.3, { f0: 5200, m: 1, q: 2.2, g: .16, p: 0, flut: .5 }); for (let i = 0; i < 34; i++) addModal(o, mr(3), mr(2600, 6400), { g: mr(.01, .05), d: .03, n: 2 }); return seamless(o, .5); }];
-/*W>*/
+/* Rain: a drop on metal, and a whole roof of them. */
+SYN.raindrop = [4, mk(.3, o => { const f = mr(900, 1700); addThump(o, 0, f, f * 1.7, .018, .7); addModal(o, .004, mr(1400, 2600), { g: .3, d: .05, n: 4 }); addNoise(o, 0, .014, { f0: 4200, m: 1, g: .35 }); })];
+SYN.patter = [1, () => { const o = Sx.buf(2.9); for (let i = 0; i < 230; i++) { const t = mr(2.85), g = mr(.08, .6) ** 1.6; addNoise(o, t, mr(.004, .012), { f0: mr(1700, 5200), m: 1, q: 1.4, g }); if (i % 3 === 0) addModal(o, t, mr(700, 2100), { g: g * .5, d: mr(.012, .035), n: 3 }); } return seamless(o); }];
 /* Something small hooked on at the hip, and something put down with care. */
 SYN.clasp = [3, mk(.4, o => { addNoise(o, 0, .05, { f0: 1300, f1: 2400, m: 1, q: 1.6, g: .3, a: .02 }); addModal(o, .05, mr(980, 1120), { g: .5, d: .045, n: 8 }); addNoise(o, .05, .02, { f0: 5200, m: 1, g: .8 }); addModal(o, .12, mr(420, 470), { g: .35, d: .07, n: 9 }); addThump(o, .12, 150, 80, .04, .35); })];
 SYN.setdown = [3, mk(.6, o => { addNoise(o, 0, .16, { f0: 900, f1: 320, g: .5, a: .03 }); addThump(o, .05, 84, 44, .09, .7); addModal(o, .06, mr(170, 200), { g: .3, d: .11, n: 8 }); addModal(o, .2, mr(300, 340), { g: .12, d: .08, n: 7 }); })];
+/* Where something grows, something else sings by night: a few short strokes, a breath, a few more. */
+SYN.cricket = [4, mk(.8, o => { const f = mr(3900, 5100), n = 3 + Math.floor(mr(3)); for (let c = 0; c < n; c++) for (let p = 0; p < 3; p++) { const t0 = Math.floor((.02 + c * .13 + p * .026) * SR), m = Math.floor(.019 * SR); for (let i = 0; i < m && t0 + i < o.length; i++) { const u = i / m; o[t0 + i] += Math.sin(6.2832 * f * (1 - .035 * u) * i / SR) * Math.sin(Math.PI * u) ** 1.4 * (.35 + .25 * p) * (.7 + .3 * Math.sin(i * .9)); } } })];
+/*W>*/

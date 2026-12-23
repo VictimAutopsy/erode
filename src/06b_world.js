@@ -41,7 +41,7 @@ function roadD(x, z) { x += 7 * Math.sin(z * .031); z += 6 * Math.sin(x * .027);
 function roadInfo(x, z, o) { x += 7 * Math.sin(z * .031); z += 6 * Math.sin(x * .027); let b = 1e9, b2 = 1e9; for (const r of ROADS) { const px = x - r.x, pz = z - r.z, k = (px * r.dx + pz * r.dz) * r.q, t = clamp(k), ex = px - r.dx * t, ez = pz - r.dz * t, d = Math.sqrt(ex * ex + ez * ez); if (d < b) { b2 = b; b = d; const l = Math.sqrt(1 / r.q); o[0] = (px * r.dz - pz * r.dx) / l; o[1] = k * l; } else if (d < b2) b2 = d; } for (const s of SITES) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r + 6 && !s.tower) b += ss(s.r + 12, s.r - 4, d) * 7; } o[2] = b; o[3] = 1 - ss(9, 15, b2); return o; }
 const flatlands = (x, z) => Math.max(ss(310, 170, Math.hypot(x - 300, z - 210)), ss(270, 160, Math.hypot(x - 230, z + 280)));
 const relief = (x, z) => (fbm(x * .0055 + 50, z * .0055 + 50, 3) - .5) * 34 + (fbm(x * .045 + 7, z * .045, 3) - .5) * 2.8;
-function openAt(x, z) { let c = ss(27, 12, roadD(x, z)); for (const s of SITES) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r + 32) c = Math.max(c, ss(s.r + 32, s.r + 10, d)); } if (x > 600 && z < -90) { const a = x - 660, b = z + 95; if (a * SUN.x + b * SUN.z > 30) c = Math.max(c, ss(98, 74, Math.abs(a * -SUN.z + b * SUN.x))); } return c; } // the Rows can see the sun come up
+function openAt(x, z) { let c = ss(27, 12, roadD(x, z)); for (const s of SITES) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r + 32) c = Math.max(c, ss(s.r + 32, s.r + 10, d)); } if (x > 600 && z < -90) { const a = x - 660, b = z + 95; if (a * DAWN.x + b * DAWN.z > 30) c = Math.max(c, ss(98, 74, Math.abs(a * -DAWN.z + b * DAWN.x))); } return c; } // the Rows can see the sun come up
 /* How far inside a mesa this is: below 0 is open ground, 1 is well up on it. Roads and sites push the edge back rather than planing it into a ramp. */
 function mesaR(x, z) { const m = fbm(x * .0095 + 9, z * .0095 + 31, 4), th = .52 + .11 * flatlands(x, z); if (m < th - .05) return -1; const c = openAt(x, z); return c > .96 ? -1 : (m - th - c * .24) * 20; }
 const mesa = (x, z) => { const r = mesaR(x, z); return r <= 0 ? 0 : ss(0, 1, r); };
@@ -138,7 +138,7 @@ const strata = s => {
   #endif
   }`).replace('#include <project_vertex>','vec4 mvPosition=viewMatrix*vec4(sp,1.);gl_Position=projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>','vec4 worldPosition=vec4(sp,1.);');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec3 sp,sn;varying vec4 vr;varying float vl;float emb=0.,gR=1.,gO=1.;vec3 gW;uniform highp sampler2DArray gA,gN;${BEDS}${BLOOM}${WASTE}${NOISE}
+    varying vec3 sp,sn;varying vec4 vr;varying float vl;float emb=0.,gR=1.,gO=1.;vec3 gW;uniform highp sampler2DArray gA,gN;${BEDS}${BLOOM}${WASTE}${NOISE}${RINGW}
     float cel(vec2 w){vec2 ip=floor(w),fp=fract(w);float a=9.,b=9.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 g=vec2(i,j),o=vec2(hs(ip+g),hs(ip+g+17.));float d=length(g+o-fp);if(d<a){b=a;a=d;}else b=min(b,d);}return b-a;}
     vec4 nA,nB;void lay(float L,float s,vec2 q,vec2 dx,vec2 dy,float f){nA=nB=vec4(0.);if(f<1.){nA=textureGrad(gA,vec3(q*s,L),dx*s,dy*s);nB=textureGrad(gN,vec3(q*s,L),dx*s,dy*s);nB.xy=nB.xy*2.-1.;}if(f>0.){float t=s*.23;mat2 M=mat2(.83,.56,-.56,.83);vec4 a=textureGrad(gA,vec3(M*q*t,L),M*dx*t,M*dy*t),b=textureGrad(gN,vec3(M*q*t,L),M*dx*t,M*dy*t);b.xy=(b.xy*2.-1.)*M;nA=mix(nA,a,f);nB=mix(nB,b,f);}nA.rgb*=nA.rgb*2.;} /* near at hand its real size; further off four times as large and turned, so that no pattern shows */
     float over(float h,float o,float m){return smoothstep(-.14,.14,h-o+(m-.5)*2.4);} /* the higher one shows */`)
@@ -170,6 +170,9 @@ const strata = s => {
         float up=smoothstep(.45,.86,wN.y+.24*t.y),ms=m1.g*.42+(v5.r*.6+v4.g*.4)*.42+(A.a-.4)*.8+smoothstep(.1,.6,wN.y)*.22+vl*.13+bl*.2-dead*.6,mh=smoothstep(.66,.84,ms+(m3.g-.5)*.2);R=mix(R,mix(vec3(.015,.026,.012),vec3(.04,.052,.022),A.a),mh*.84);
         float du=stone*up*smoothstep(.25,.6,m3.b*.5+m2.g*.5+up*.3);if(du>.01){lay(0.,1./2.8,q,qx,qy,fr);float k=over(nA.a,A.a,du);R=mix(R,vC*nA.rgb*1.08,k);t=mix(t,vec3(nB.x,0.,nB.y),k);B=mix(B,nB,k);A.a=mix(A.a,nA.a,k);}
         float k=max(stone,over(A.a,H,steep));C=mix(C,R,k);rt=mix(rt,t*1.25,k);gR=mix(gR,B.z,k);gO=mix(gO,B.w,k);}
+      if(airWt.y>.004&&steep<.4&&stone<.5&&dc<120.){ /* after rain, water stands where it is low and flat */
+        float lo=m3.g*.5+m2.b*.32+m1.g*.18+(.5-H)*.22,pu=smoothstep(0.,.03+fw*.5,lo-mix(.74,.52,airWt.y))*smoothstep(.987,.997,wN.y)*smoothstep(.5,.85,airOpen(sp+vec3(0.,1.2,0.)))*smoothstep(120.,70.,dc);
+        if(pu>.002){C=mix(C,C*vec3(.4,.38,.35),pu);gR=mix(gR,.05,pu);gO=mix(gO,1.,pu);rt*=1.-pu;wN=normalize(mix(wN,vec3(0.,1.,0.),pu));emb*=1.-pu;if(airWt.z>.01&&dc<26.){vec2 o=drops(q,airWt.w)*airWt.z*pu*smoothstep(26.,10.,dc);rt.xz+=o*.55;}}}
       diffuseColor.rgb=C;gW=normalize(wN+rt*mix(1.,.55,fr));`.replace('FOUN', `vec2(${siteBy.foundry.x}.,${siteBy.foundry.z}.)`))
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(3.4,.62,.07)*emb;')

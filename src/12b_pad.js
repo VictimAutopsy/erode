@@ -2,7 +2,7 @@
    0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 L3, 11 R3, 12-15 D-pad up/down/left/right, 16 home.
    Sources: a pad the browser knows (standard), a raw pad (guessed, or taught by the player), or keys and clicks that
    a layout like Steam's sends in place of a pad (taught by the player). */
-let device = 'keys'; const pad = { prev: [], x: 0, y: 0, rep: 0, bT: -1, yT: -1, seen: false, gp: null, id: '', kind: '', blocked: false, at: -1e9, trig: {} };
+let device = 'keys'; const pad = { prev: [], x: 0, y: 0, rep: 0, bT: -1, yT: -1, uT: -1, seen: false, gp: null, id: '', kind: '', blocked: false, at: -1e9, trig: {} };
 const vp = { on: false, key: {}, st: {} }; // a pad made of key presses
 settings.pads ||= {}; settings.keypad ||= null; settings.prompts ||= 'auto';
 const useKeypad = m => { settings.keypad = m; vp.key = m || {}; vp.st = {}; vp.on = !!m && Object.keys(m).length > 0; }; useKeypad(settings.keypad);
@@ -56,9 +56,10 @@ function readPad(dt) {
       if (hit(5)) act('strike'); if (hit(2)) { if (!struggle()) { if (near) input.use = true; else act('strike'); } } if (!down(2)) input.use = false; if (hit(0)) act('dash'); if (hit(11)) { if (P.ads > .5) swapSide(); else { P.quiet = !P.quiet; quietSay(); } } if (hit(10)) { if (input.aim) P.braceT = !P.braceT; else { input.run = !P.sprint; P.sprint = false; } } if (!mx && !my) input.run = false; 
       /* B: a tap shows what you carry, holding it drops something in a hurry. Y: a tap patches, holding it changes weapon when there is a second one. */
       if (hit(1)) { if (G.place === 'world') pad.bT = 0; else act('load'); } if (pad.bT >= 0) { if (!down(1)) { pad.bT = -1; act('load'); } else if ((pad.bT += dt) > .38) { pad.bT = -1; act('drop'); } }
+      if (hit(12)) { if (has('thermal')) pad.uT = 0; else act('lamp'); } if (pad.uT >= 0) { if (!down(12)) { pad.uT = -1; act('thermal'); } else if ((pad.uT += dt) > .3) { pad.uT = -1; act('lamp'); } }
       if (hit(3)) { if (spares().length) pad.yT = 0; else act('rig'); } if (pad.yT >= 0) { if (!down(3)) { pad.yT = -1; act('rig'); } else if ((pad.yT += dt) > .3) { pad.yT = -1; act('swap'); } }
-      if (G.mode === 'play') for (const [b, a] of [[4, 'grapple'], [8, 'map'], [12, 'thermal'], [13, 'beacon'], [14, 'decoy'], [15, 'cannon']]) if (hit(b)) { act(a); if (G.mode !== 'play') break; } if (hit(9) && G.mode === 'play') pause();
-    } else { pad.bT = pad.yT = -1; if (G.mode === 'load') loadPad(dt, hit, down, mx, my, rx, ry); else if (G.mode === 'atlas') mapPad(dt, hit, down, mx, my, rx, ry, q.buttons); else padMenu(dt, hit, down, mx, my); }
+      if (G.mode === 'play') for (const [b, a] of [[4, 'grapple'], [8, 'map'], [13, 'beacon'], [14, 'decoy'], [15, 'cannon']]) if (hit(b)) { act(a); if (G.mode !== 'play') break; } if (hit(9) && G.mode === 'play') pause();
+    } else { pad.bT = pad.yT = pad.uT = -1; if (G.mode === 'load') loadPad(dt, hit, down, mx, my, rx, ry); else if (G.mode === 'atlas') mapPad(dt, hit, down, mx, my, rx, ry, q.buttons); else padMenu(dt, hit, down, mx, my); }
   } pad.prev = q.buttons.map((b, i) => down(i));
 }
 /* Sticks are coarser than a mouse: slow the view over a target and ease onto it while firing. */
