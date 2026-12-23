@@ -30,12 +30,13 @@ function drawHud() {
   if (G.place === 'world') drawKit(); drawMap();
 }
 /* Minimap: explored cells live in a list, and memory damage drops the oldest. */
-const CELL = 4; const mctx = $('map').querySelector('canvas').getContext('2d');
+const CELL = 4; const mapC = $('map').querySelector('canvas'), mctx = mapC.getContext('2d');
 function forget(f) { const n = Math.ceil(hud.seen.length * f); for (const c of hud.seen.splice(0, n)) hud.key.delete(c.k); }
 function drawMap() {
   if (G.place !== 'world') return;
   const m = subs.sev('memory'), c = mctx, S = 340, H = 170, rr = m > .85 ? 1 : 5, px = Math.round(P.x / CELL), pz = Math.round(P.z / CELL), scale = 4.1;
   for (let i = -rr; i <= rr; i++) for (let j = -rr; j <= rr; j++) { if (i * i + j * j > rr * rr + 1) continue; const x = (px + i) * CELL, z = (pz + j) * CELL, k = (px + i) + ',' + (pz + j); if (!hud.key.has(k)) { hud.key.add(k); hud.seen.push({ k, x, z, hi: mesa(x, z) > .3, gr: lifeAt(x, z) > .45 }); } } if (m > .15 && hud.seen.length > 90) for (let i = 0; i < m * 3; i++) { const o = hud.seen.shift(); hud.key.delete(o.k); }
+  const sz = Math.round(S * clamp(168 * uiZ * (devicePixelRatio || 1) / S, 1, 3)); if (mapC.width !== sz) mapC.width = mapC.height = sz; c.setTransform(sz / S, 0, 0, sz / S, 0, 0); // as fine as the screen shows it
   c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(H, H, 140, 0, TAU); c.clip(); c.fillStyle = 'rgba(13,18,13,.7)'; c.fillRect(0, 0, S, S); c.fillStyle = `rgba(150,138,126,${.62 - m * .3})`; for (const o of hud.seen) { if (Math.abs(o.x - P.x) > 42 || Math.abs(o.z - P.z) > 42) continue; c.fillStyle = `rgba(${o.hi ? '66,68,56' : o.gr ? '104,128,82' : '146,142,116'},${.62 - m * .3})`; const x = H + (o.x - P.x) * scale, y = H + (o.z - P.z) * scale; if (Math.abs(x - H) < 160 && Math.abs(y - H) < 160) c.fillRect(x - 9, y - 9, 18, 18); }
   if (m < .6) { for (const d of drops) { c.fillStyle = '#ffb14d'; c.fillRect(H + (d.x - P.x) * scale - 5, H + (d.z - P.z) * scale - 5, 10, 10); } c.fillStyle = '#ff5b47'; for (const e of stalkers) if (!e.dead && e.state !== 'prowl') { c.beginPath(); c.arc(H + (e.x - P.x) * scale, H + (e.z - P.z) * scale, 7, 0, TAU); c.fill(); } }
   c.translate(H, H); c.rotate(-cam.yaw); const g = c.createRadialGradient(0, 0, 0, 0, 0, 120); g.addColorStop(0, 'rgba(233,229,208,.4)'); g.addColorStop(1, 'rgba(233,229,208,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 120, -X90 - .5, -X90 + .5); c.fill(); c.fillStyle = '#e9e5d0'; c.beginPath(); c.moveTo(0, -15); c.lineTo(10, 11); c.lineTo(0, 5); c.lineTo(-10, 11); c.fill(); c.restore();
@@ -46,14 +47,14 @@ function drawMap() {
 }
 /* Cracked visor: six impacts at the edges, revealed one by one. */
 function buildCracks() {
-  const W = innerWidth, H = innerHeight, u = Math.min(W, H), r = mulberry(77), f = (a, b) => a + r() * (b - a), svg = $('cracks'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); let out = '';
+  const W = innerWidth, H = innerHeight, u = Math.min(W, H), th = v => (v * Math.max(1, u / 800)).toFixed(2), r = mulberry(77), f = (a, b) => a + r() * (b - a), svg = $('cracks'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); let out = '';
   for (const [x, y, s] of [[.945, .66, .3], [.06, .3, .24], [.8, .02, .3], [.2, .98, .32], [.985, .24, .42], [.02, .74, .46]]) {
     const cx = x * W, cy = y * H, n = 11, arms = []; let d = '', thin = ''; for (let i = 0; i < n; i++) { let a = i / n * TAU + f(-.2, .2), l = 0, px = cx, py = cy; const L = u * s * f(.45, 1.25), pts = [[px, py]]; d += `M${px.toFixed(1)} ${py.toFixed(1)}`; while (l < L) { const st = f(.08, .2) * L; l += st; a += f(-.27, .27); px += Math.cos(a) * st; py += Math.sin(a) * st; pts.push([px, py]); d += `L${px.toFixed(1)} ${py.toFixed(1)}`; if (r() < .35) { const b = a + (r() < .5 ? -1 : 1) * f(.4, 1), q = st * f(.6, 1.8); thin += `M${px.toFixed(1)} ${py.toFixed(1)}l${(Math.cos(b) * q).toFixed(1)} ${(Math.sin(b) * q).toFixed(1)}`; } } arms.push(pts); }
     for (let i = 0; i < n; i++) for (const k of [1, 2]) { const p = arms[i][k], q = arms[(i + 1) % n][k]; if (p && q && r() < .75) thin += `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`; } const fill = arms.map(a => (a[1] || a[0]).map(v => v.toFixed(1)).join(' ')).join('L');
-    out += `<g fill="none" stroke-linejoin="round"><path d="M${fill}Z" fill="rgba(225,235,240,.1)"/><path d="${d}" stroke="rgba(0,0,0,.5)" stroke-width="2.6" transform="translate(1.4 1.6)"/><path d="${d}" stroke="rgba(236,240,242,.78)" stroke-width="1.25"/><path d="${thin}" stroke="rgba(236,240,242,.5)" stroke-width=".8"/><circle cx="${cx}" cy="${cy}" r="${u * .008}" fill="rgba(255,255,255,.65)"/></g>`;
+    out += `<g fill="none" stroke-linejoin="round"><path d="M${fill}Z" fill="rgba(225,235,240,.1)"/><path d="${d}" stroke="rgba(0,0,0,.5)" stroke-width="${th(2.6)}" transform="translate(1.4 1.6)"/><path d="${d}" stroke="rgba(236,240,242,.78)" stroke-width="${th(1.25)}"/><path d="${thin}" stroke="rgba(236,240,242,.5)" stroke-width="${th(.8)}"/><circle cx="${cx}" cy="${cy}" r="${u * .008}" fill="rgba(255,255,255,.65)"/></g>`;
   } svg.innerHTML = out; drawCracks();
 }
-function drawCracks() { const n = Math.ceil(subs.sev('optic') * 6 - .25); [...$('cracks').children].forEach((g, i) => g.setAttribute('class', i < n ? 'on' : '')); }
+function drawCracks() { const n = Math.ceil(subs.sev('optic') * 6 - .65); [...$('cracks').children].forEach((g, i) => g.setAttribute('class', i < n ? 'on' : '')); }
 /* Threat arcs around the crosshair are what the ears hear, so a deaf side shows nothing. */
 const arcs = Array.from({ length: 4 }, () => { const e = document.createElement('div'); e.className = 'threat'; e.innerHTML = '<i></i>'; $('threats').append(e); return e; });
 function drawArcs() { let i = 0; for (const e of stalkers) { if (i > 3 || e.dead || !['tell', 'smash', 'stomp'].includes(e.state) || e.t < -.1) continue; const s = audio.at(e.x, e.z, 40), rel = Math.atan2(e.x - P.x, -(e.z - P.z)) + cam.yaw, a = arcs[i++]; a.classList.toggle('now', e.t < WARN_LEAD); a.style.opacity = clamp((s.hear - .25) * 1.5); a.style.transform = `rotate(${rel}rad) scale(${1.1 - .25 * (1 - clamp(e.t / (e.t0 || 1)))})`; } for (; i < 4; i++) arcs[i].style.opacity = 0; }

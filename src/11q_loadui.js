@@ -137,7 +137,7 @@ const drawLoad = () => post.render(ldCam);
 function ldPx(k) { const v = ldPoint(k); if (!v) return null; v.project(ldCam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
 function ldMarks() { // a line from the tile to the place on his body, and a mark on every place the thing in hand could go
   const l = LD.grab ? mounts().map(s => 'm:' + s).filter(ldCan) : [], k = LD.showT > 0 && LD.show || ldShown(LD.k), ks = [...new Set([...l, k])].filter(Boolean), dots = $('ldS').children; let line = '';
-  for (let i = 1; i < dots.length; i++) { const q = ks[i - 1], p = q && (q[0] !== 'u' || S.on[q.slice(2)]) && ldPx(q); dots[i].style.display = p ? '' : 'none'; if (!p) continue; dots[i].setAttribute('transform', `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) rotate(45)`); dots[i].setAttribute('class', q === k ? 'on' : '');
+  for (let i = 1; i < dots.length; i++) { const q = ks[i - 1], p = q && (q[0] !== 'u' || S.on[q.slice(2)]) && ldPx(q); dots[i].style.display = p ? '' : 'none'; if (!p) continue; dots[i].setAttribute('transform', `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) rotate(45) scale(${uiY.toFixed(2)})`); dots[i].setAttribute('class', q === k ? 'on' : '');
     if (q === k && !LD.drag) { const e = ldEl(LD.showT > 0 && LD.show ? LD.show : LD.k), r = e && e.getBoundingClientRect(); if (r) { const left = r.left < p[0], x = left ? $('ldL').getBoundingClientRect().right : $('ldR').getBoundingClientRect().left, y = clamp(r.top + r.height / 2, LD.free.y, innerHeight - 20), b = x + (left ? 1 : -1) * 26; line = `M${x.toFixed(1)} ${y.toFixed(1)}H${b.toFixed(1)}L${p[0].toFixed(1)} ${p[1].toFixed(1)}`; } } }
   if (LD.line !== line) dots[0].setAttribute('d', LD.line = line);
 }
