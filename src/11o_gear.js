@@ -1,9 +1,9 @@
 /* ---------- 11o. What the five far upgrades do ---------- */
 const silky = () => has('silk') && P.still > .85 && !P.held;
-/* Hidden from anything that hunts by sight: standing still in the silk, or a few steps away inside a squall. Wardens, listeners and the thing in the lake do not use their eyes. */
+/* Hidden from anything that hunts by sight: standing still in the silk (which also covers the hum of a standing body), or a few steps away inside a squall. Wardens, listeners and the thing in the lake do not use their eyes. */
 const veiled = d => silky() && d > 2.2 || SQ.k > .55 && d > 8;
 let lostSay = -99; function dropped(e, d, dt) { // a machine already on you loses you when it has not made you out for a moment: true once, with e.sx, e.sz set to somewhere past you
-  e.fogT = d > 4 && veiled(d) ? (e.fogT || 0) + dt : 0; if (e.fogT < (silky() ? .3 : .7)) return false; e.fogT = 0; const l = Math.max(d, .1), ux = (P.x - e.x) / l, uz = (P.z - e.z) / l, s = (Math.random() < .5 ? -1 : 1) * mr(4.5, 9), f = mr(3, 9); e.sx = P.x + ux * f - uz * s; e.sz = P.z + uz * f + ux * s;
+  e.fogT = d > 4 && veiled(d) ? (e.fogT || 0) + dt : 0; if (e.fogT < (silky() ? .3 : .7)) return false; e.fogT = 0; const l = Math.max(d, .1), ux = (P.x - e.x) / l, uz = (P.z - e.z) / l, f = mr(3, 9), s = (Math.random() < .5 ? -1 : 1) * mr(4.5, 9) * (l + f) / l; e.sx = P.x + ux * f - uz * s; e.sz = P.z + uz * f + ux * s;
   if (G.t > lostSay + 8) { lostSay = G.t; say('IT LOST YOU', '', 1.4, 'var(--amber)'); } return true;
 }
 const dishOn = () => has('dish'), HEARTN = 34;
