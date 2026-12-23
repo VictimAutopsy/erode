@@ -40,7 +40,8 @@ function clearSpot() { // a free bit of ground at his feet, in front first, neve
     if (!P.ride && Math.abs(groundY(x, z) - P.y) > 1.3 || castWorld(P.x, P.y + 1, P.z, ux, 0, uz, r + .4, false) < r + .3) continue; return { x, z };
   } return { x: P.x + Math.sin(P.yaw) * .6, z: P.z + Math.cos(P.yaw) * .6 };
 }
-function setDown(i) { const q = clearSpot(), o = spawnBig(i, q.x, q.z); o.g.visible = true; return o; }
+function setDown(i) { const q = clearSpot(), o = leftHere(spawnBig(i, q.x, q.z)); o.g.visible = true; return o; }
+function leftHere(o) { o.left = true; if (o.sv && o.sv[0] === 'b') o.sv = ['b', o.sv[1], 1]; return o; } // he put it there himself: his map remembers
 const heapGeos = {}; function heapMesh(bag) { // what a small pile of salvage looks like
   const n = SALV.map(k => Math.min(3, bag[k] || 0)), id = n.join(''), at = [[0, 0], [.3, .12], [-.26, .2], [.08, -.32], [-.34, -.16], [.36, -.22], [.02, .36], [-.12, -.02], [.2, .4], [-.42, .1], [.44, .06], [-.2, -.4]]; let j = 0;
   if (!heapGeos[id]) { const k = new Kit(); SALV.forEach((t, a) => { for (let i = 0; i < n[a]; i++) { const [x, z] = at[j++], up = t === 'tape'; k.add(itemGeo[t].clone(), x, up ? .07 + .13 * (i === 2) : .13, z, up ? 0 : X90, 0, up ? .05 : j * 1.3); } }); heapGeos[id] = k.geo(); }

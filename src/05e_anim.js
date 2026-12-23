@@ -92,7 +92,7 @@ class BruteAnim {
     if (cr > .01) { if (v > .15) this.cph += dt * v * 2.6; for (const [k, g, ph] of [['l', 1, 0], ['r', -1, Math.PI]]) { const p = this.cph + ph, up = Math.max(0, Math.cos(p)); _w.set(g * .72, .3 + up * .34, 1.42 + Math.sin(p) * .42); into(_w, B.hips, B.torso); ik(B['sh_' + k], B['fa_' + k], _w.x, _w.y, _w.z, g, .9, -.3, ARM.a, ARM.b, -1, cr); } }
     if (lh) { _w.set(...lh); into(_w, B.hips, B.torso); ik(B.sh_l, B.fa_l, _w.x, _w.y, _w.z, .9, -.7, -.5, ARM.a, ARM.b, -1, this.cw); } if (rh) { _w.set(...rh); into(_w, B.hips, B.torso); ik(B.sh_r, B.fa_r, _w.x, _w.y, _w.z, -.9, -.7, -.5, ARM.a, ARM.b, -1, this.cw); }
     this.weapon(dt, s, a, cr, rh ? this.cw : 0, lh || s.carry ? 1 : 0, bob);
-    const G = rh || lh ? 1.2 : cr > .3 ? .2 : .3 + run * .7; this.grip = damp(this.grip, G, 10, dt); curl(B.hand_l, this.draw > .5 && !lh && !s.carry ? .85 : this.grip); curl(B.hand_r, this.draw > .25 ? 1.05 : this.grip);
+    const G = s.open ? .05 : rh || lh ? 1.2 : cr > .3 ? .2 : .3 + run * .7; this.grip = damp(this.grip, G, 10, dt); curl(B.hand_l, this.draw > .5 && !lh && !s.carry ? .85 : this.grip); curl(B.hand_r, this.draw > .25 ? 1.05 : this.grip);
     for (const j of this.jig) { j.x.to = j.z.to = 0; j.x.kick((-az * .5 + sp.fx.v * 2 + Math.cos(cyc) * 2.4 * w) * dt * 12 * j.amp * 10); j.z.kick((ax * .5 + sp.fz.v * 2) * dt * 12 * j.amp * 10); j.o.rotation.set(clamp(j.x.step(dt) * j.amp * 6, -.5, .5), 0, clamp(j.z.step(dt) * j.amp * 6, -.5, .5)); }
     root.updateMatrixWorld(true);
   }

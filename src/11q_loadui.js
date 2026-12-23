@@ -151,7 +151,7 @@ function openLoad(o, from) { // o: something there was no room for. from: the pa
 function ldShut() { studioOff(); ldBack.visible = ldDisc.visible = false; anim.feet.live = false; LD.grab = LD.drag = LD.first = null; $('ldG').style.display = 'none'; show('load', false); G.mode = 'play'; last = performance.now(); }
 function closeLoad() { if (G.mode !== 'load') return; const b = LD.back; ldShut(); if (LD.home) drawShelves(); if (b) return panel(b); lock(); }
 function loadBack() { if (LD.grab) { LD.k = LD.grab; LD.grab = null; audio.ui('uiMove'); return loadDraw(); } audio.play('clasp', { gain: .25, rate: 1.1 }); closeLoad(); }
-function loadTab() { if (G.mode === 'atlas') { show('atlas', false); G.mode = 'play'; return openLoad(); } if (G.mode !== 'load' || LD.home) return audio.ui('uiNo'); ldShut(); atlas(); }
+function loadTab() { if (G.mode === 'atlas') { if (G.place === 'hollow') return audio.ui('uiNo'); mapOff(true); G.mode = 'play'; updateCamera(0, 0); return openLoad(); } if (G.mode !== 'load' || LD.home) return audio.ui('uiNo'); ldShut(); atlas(); }
 function loadKey(c) { if (c === 'KeyE') loadAct(0); else if (c === 'KeyX') loadAct(1); else if (c === 'KeyR') loadAct(2); else if (c === 'Escape') loadBack(); else if (c === 'KeyI') closeLoad(); else if (['KeyQ', 'KeyM', 'Tab'].includes(c)) loadTab(); else { const d = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }[c]; if (d) menuMove(...d); } }
 function loadPad(dt, hit, down, mx, my, rx, ry) { // A, X and Y do what the buttons say. The right stick turns him
   if (rx) { LD.want = LD.yaw + rx * .8; LD.showT = 0; } if (!menuItems().includes(document.activeElement)) { const e = ldEl(LD.k) || menuItems()[0]; if (e) e.focus(); } padNav(dt, down, mx, my);

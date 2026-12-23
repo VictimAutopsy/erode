@@ -1,21 +1,24 @@
 /* ---------- 11s. The valley as he knows it ----------
    His eye can throw a picture of the land onto the ground (11t). It only has what he has seen: the land is unveiled in squares of 8 m
    around him, further from high ground, and stays unveiled from trip to trip. Something tall is remembered from far off, without its name. */
-const KCELL = 8, KCOLS = 225, KHALF = KCELL * KCOLS / 2, knownMap = new Uint8Array(KCOLS * KCOLS * 2), KWN = { dirty: false, x: 1e9, z: 0, look: 0, i: 0 }; // two numbers a square: what he knew the last time he looked at it, and what he knows now
+const KCELL = 8, KCOLS = 225, KHALF = KCELL * KCOLS / 2, knownMap = new Uint8Array(KCOLS * KCOLS * 2), KWN = { dirty: false, x: 1e9, z: 0, look: 0, i: 0, n: 0 }; // two numbers a square: what he knew the last time he looked at it, and what he knows now
+const KIN = new Uint8Array(KCOLS * KCOLS); let KALL = 0; for (let j = 0; j < KCOLS; j++) for (let i = 0; i < KCOLS; i++) { const d = stormD((i + .5) * KCELL - KHALF, (j + .5) * KCELL - KHALF); if (d < -14) KALL++; KIN[j * KCOLS + i] = d < -14 ? 2 : d < 8 ? 1 : 0; } // behind the storm there is nothing to know
 const kIx = v => Math.floor((v + KHALF) / KCELL), hasSeen = (x, z) => { const i = kIx(x), j = kIx(z); return i >= 0 && j >= 0 && i < KCOLS && j < KCOLS && knownMap[(j * KCOLS + i) * 2 + 1] > 0; };
 function sawRound(x, z, r) { // how many squares of it are new
-  let n = 0; for (let j = Math.max(0, kIx(z - r)); j <= Math.min(KCOLS - 1, kIx(z + r)); j++) for (let i = Math.max(0, kIx(x - r)); i <= Math.min(KCOLS - 1, kIx(x + r)); i++) { const dx = (i + .5) * KCELL - KHALF - x, dz = (j + .5) * KCELL - KHALF - z, k = (j * KCOLS + i) * 2 + 1; if (dx * dx + dz * dz <= r * r && !knownMap[k]) { knownMap[k] = 255; n++; } } if (n) KWN.dirty = true; return n;
+  let n = 0; for (let j = Math.max(0, kIx(z - r)); j <= Math.min(KCOLS - 1, kIx(z + r)); j++) for (let i = Math.max(0, kIx(x - r)); i <= Math.min(KCOLS - 1, kIx(x + r)); i++) { const dx = (i + .5) * KCELL - KHALF - x, dz = (j + .5) * KCELL - KHALF - z, k = (j * KCOLS + i) * 2 + 1; if (dx * dx + dz * dz <= r * r && !knownMap[k] && KIN[k >> 1]) { knownMap[k] = 255; n++; } } if (n) { KWN.dirty = true; KWN.n += n; } return n;
 }
 const knownOld = () => { for (let k = 0; k < knownMap.length; k += 2) knownMap[k] = knownMap[k + 1]; }; // he has looked: nothing on it is new any more
 function knownSave() { if (!KWN.dirty) return; KWN.dirty = false; const b = new Uint8Array(Math.ceil(KCOLS * KCOLS / 8)); for (let i = 0; i < KCOLS * KCOLS; i++) if (knownMap[i * 2 + 1]) b[i >> 3] |= 1 << (i & 7); let s = ''; for (const v of b) s += String.fromCharCode(v); store.set('known', { v: 1, b: btoa(s) }); }
 function knownLoad() {
   knownMap.fill(0); const s = store.get('known', null); let ok = false; if (s && s.v === 1) try { const t = atob(s.b); for (let i = 0; i < KCOLS * KCOLS; i++) if (t.charCodeAt(i >> 3) >> (i & 7) & 1) knownMap[i * 2 + 1] = 255; ok = true; } catch (e) { /* unreadable: start from what he has visited */ }
-  if (!ok) { for (const id of S.sites) if (siteBy[id]) sawRound(siteBy[id].x, siteBy[id].z, siteBy[id].r + 44); const t = store.get('trip', null); if (t && t.seen) for (let i = 0; i < t.seen.length; i += 14) sawRound(t.seen[i] * 4, t.seen[i + 1] * 4, 36); } knownOld();
+  if (!ok) { for (const id of S.sites) if (siteBy[id]) sawRound(siteBy[id].x, siteBy[id].z, siteBy[id].r + 44); const t = store.get('trip', null); if (t && t.seen) for (let i = 0; i < t.seen.length; i += 14) sawRound(t.seen[i] * 4, t.seen[i + 1] * 4, 36); } knownOld(); KWN.n = 0; KWN.x = 1e9; KWN.dirty = !ok;
 }
+knownLoad();
 /* What can be made out over the ash from far away, and how far: a height above the ground to look at, and a distance. */
 const TALL = { radio: [40, 300], obs: [14, 210], foundry: [26, 260], press: [9, 170], minster: [44, 300], t1: [24, 230], t2: [24, 230], t3: [24, 230], mile: [22, 200], array: [17, 240], bore: [22, 230], bone: [20, 200], lock: [20, 200], mills: [30, 270], colossus: [10, 170], pass: [8, 170] };
 const mapPlaces = [...SITES, ...LMK], placeBy = Object.fromEntries(mapPlaces.map(s => [s.id, s])), beenTo = s => S.sites.includes(s.id), farSeen = s => !!S.far && S.far.includes(s.id);
 function stepKnown(dt) {
+  if (S.mark && Math.hypot(S.mark.x - P.x, S.mark.z - P.z) < 14) { S.mark = null; save(); audio.play('holoMark', { gain: .25, rate: .7, vary: 0, wet: .4 }); }
   if (Math.hypot(P.x - KWN.x, P.z - KWN.z) > 5) { KWN.x = P.x; KWN.z = P.z; let m = 0; for (let i = 0; i < 8; i++) m += groundY(P.x + Math.cos(i * .785) * 52, P.z + Math.sin(i * .785) * 52) / 8; sawRound(P.x, P.z, 58 + clamp((P.y - m) * 2.8, 0, 90)); for (const s of LMK) if (!beenTo(s) && Math.hypot(s.x - P.x, s.z - P.z) < s.r + 10) { S.sites.push(s.id); save(); } }
   if ((KWN.look -= dt) > 0) return; KWN.look = .22; const s = mapPlaces[KWN.i = (KWN.i + 1) % mapPlaces.length], q = TALL[s.id]; if (!q || beenTo(s) || farSeen(s) || G.storm > .3 || SQ.k > .2) return; const dx = s.x - P.x, dz = s.z - P.z, d = Math.hypot(dx, dz); if (d > q[1] || Math.abs(angDiff(cam.yaw, Math.atan2(-dx, -dz))) > .72) return;
   const y = (s.y ?? groundY(s.x, s.z)) + q[0], l = Math.hypot(dx, y - P.y - 3.2, dz), h = castWorld(P.x, P.y + 3.2, P.z, dx / l, (y - P.y - 3.2) / l, dz / l, l, true); if (h < l - s.r - 6) return; (S.far ||= []).push(s.id); save(); KWN.dirty = true;

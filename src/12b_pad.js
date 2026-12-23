@@ -36,7 +36,7 @@ const HINT = { keys: { hollow: '<b>WASD</b> walk, <b>mouse</b> look, <b>E</b> us
 const hintHTML = () => G.hintUp ? `Version ${UP.n} is ready. You can start it from the pause screen.` : padPrompts() ? lab(HINT.pad[G.place]) : HINT.keys[G.place];
 function hint(t = 12) { G.hintUp = false; $('hint').innerHTML = hintHTML(); $('hint').style.opacity = 1; G.hintT = t; }
 let padUnlock = false;
-function relabel() { $('sGfx').textContent = gfx().n; $('sRes').textContent = settings.res ? resName(resNow()) : `Automatic (${resName(lines || fullH())})`; $('sTog').textContent = settings.aimToggle ? 'Press once' : 'Hold'; $('sPrompts').textContent = { auto: 'Match what I am using', pad: 'Always controller', keys: 'Always keyboard' }[settings.prompts]; $('tPadY').textContent = padPrompts() ? `(${btn('Y')})` : ''; if (G.hintT > 0) $('hint').innerHTML = hintHTML(); upDraw(); document.body.classList.toggle('pad', padPrompts()); for (const b of document.querySelectorAll('#keys b:nth-of-type(even)')) { b.dataset.t ||= b.textContent; b.textContent = lab(b.dataset.t.length === 1 ? `<b>${b.dataset.t}</b>` : b.dataset.t).replace(/<\/?b>/g, ''); } }
+function relabel() { $('sGfx').textContent = gfx().n; $('sRes').textContent = settings.res ? resName(resNow()) : `Automatic (${resName(lines || fullH())})`; $('sTog').textContent = settings.aimToggle ? 'Press once' : 'Hold'; $('sPrompts').textContent = { auto: 'Match what I am using', pad: 'Always controller', keys: 'Always keyboard' }[settings.prompts]; $('tPadY').textContent = padPrompts() ? `(${btn('Y')})` : ''; if (G.hintT > 0) $('hint').innerHTML = hintHTML(); upDraw(); if (G.mode === 'atlas') mapHead(); document.body.classList.toggle('pad', padPrompts()); for (const b of document.querySelectorAll('#keys b:nth-of-type(even)')) { b.dataset.t ||= b.textContent; b.textContent = lab(b.dataset.t.length === 1 ? `<b>${b.dataset.t}</b>` : b.dataset.t).replace(/<\/?b>/g, ''); } }
 function setDevice(d) { if (device === d) return; device = d; relabel(); if (d === 'pad') { hud.mx = undefined; if (document.pointerLockElement && !vp.on) { padUnlock = true; document.exitPointerLock(); } } }
 const zone = (x, y, d = .16) => { const l = Math.hypot(x, y); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.95 - d)) / l; return [x * k, y * k]; };
 function rumble(strong, weak, ms) { if (device !== 'pad' || !pad.gp || settings.calm) return; const v = pad.gp.vibrationActuator; if (v && v.playEffect) { const p = v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); if (p && p.catch) p.catch(() => {}); } }
@@ -57,7 +57,7 @@ function readPad(dt) {
       if (hit(1)) { if (G.place === 'world') pad.bT = 0; else act('load'); } if (pad.bT >= 0) { if (!down(1)) { pad.bT = -1; act('load'); } else if ((pad.bT += dt) > .38) { pad.bT = -1; act('drop'); } }
       if (hit(3)) { if (spares().length) pad.yT = 0; else act('rig'); } if (pad.yT >= 0) { if (!down(3)) { pad.yT = -1; act('rig'); } else if ((pad.yT += dt) > .3) { pad.yT = -1; act('swap'); } }
       if (G.mode === 'play') for (const [b, a] of [[4, 'grapple'], [8, 'map'], [12, 'thermal'], [13, 'beacon'], [14, 'decoy'], [15, 'cannon']]) if (hit(b)) { act(a); if (G.mode !== 'play') break; } if (hit(9) && G.mode === 'play') pause();
-    } else { pad.bT = pad.yT = -1; if (G.mode === 'load') loadPad(dt, hit, down, mx, my, rx, ry); else padMenu(dt, hit, down, mx, my); }
+    } else { pad.bT = pad.yT = -1; if (G.mode === 'load') loadPad(dt, hit, down, mx, my, rx, ry); else if (G.mode === 'atlas') mapPad(dt, hit, down, mx, my, rx, ry, q.buttons); else padMenu(dt, hit, down, mx, my); }
   } pad.prev = q.buttons.map((b, i) => down(i));
 }
 /* Sticks are coarser than a mouse: slow the view over a target and ease onto it while firing. */
@@ -73,8 +73,8 @@ function menuMove(dx, dy) { // D-pad, stick or arrow keys move the focus
 function padNav(dt, down, mx, my) { const dx = (down(15) || mx > .6 ? 1 : 0) - (down(14) || mx < -.6 ? 1 : 0), dy = (down(13) || my > .6 ? 1 : 0) - (down(12) || my < -.6 ? 1 : 0); if (!dx && !dy) pad.rep = 0; else if ((pad.rep -= dt) <= 0) { pad.rep = pad.held ? .13 : .34; pad.held = true; menuMove(dx, dy); } if (!dx && !dy) pad.held = false; }
 function padMenu(dt, hit, down, mx, my) { // A chooses, B backs out
   const items = menuItems(); if (!items.length) { if (hit(1) || hit(9)) back(); return; } if (!items.includes(document.activeElement)) (items.find(e => e.classList.contains('go')) || items[0]).focus();
-  padNav(dt, down, mx, my); if (G.mode === 'atlas' && (hit(4) || hit(5))) return loadTab();
-  if (hit(0)) { audio.ui('uiOk'); document.activeElement.click(); } else if (hit(1) || (hit(3) && G.mode === 'rig') || (hit(8) && G.mode === 'atlas') || (hit(9) && G.mode === 'pause')) back();
+  padNav(dt, down, mx, my);
+  if (hit(0)) { audio.ui('uiOk'); document.activeElement.click(); } else if (hit(1) || (hit(3) && G.mode === 'rig') || (hit(9) && G.mode === 'pause')) back();
 }
 /* Without pointer lock, the mouse stops at the window edge, so the edge keeps turning. */
 function edgeTurn(dt) { if (device === 'pad' && !vp.on || locked || !G.started || hud.mx === undefined) return; if (hud.mx > .94) cam.yaw -= dt * 1.7; else if (hud.mx < .06) cam.yaw += dt * 1.7; }
