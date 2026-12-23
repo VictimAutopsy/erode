@@ -39,9 +39,21 @@ for (const t of [farRT, topRT[2]]) renderer.initRenderTarget(t); renderer.setRen
         return mix( s, q, f ); }
     #endif
   #endif`;
+  /* On the finest settings the edge of the sun's shadow is sharp where it starts and blurs with the distance to what throws it. */
+  const SOFTN = Math.round(gfx().soft || 0); if (SOFTN) { C.shadowmap_pars_fragment += `
+  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+    float airSoft( sampler2D m, vec2 sz, float bias, vec4 q ) {
+      vec3 c = q.xyz / q.w, dx = dFdx( c ), dy = dFdy( c ); c.z += bias; vec2 e = abs( c.xy - .5 ); if ( max( e.x, e.y ) > .5 || c.z > 1. ) return 1.;
+      float D = dx.x * dy.y - dx.y * dy.x; vec2 g = abs( D ) < 1e-12 ? vec2( 0. ) : clamp( vec2( dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z ) / D, - 1.4, 1.4 );
+      float j = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853, d = 0., n = 0.;
+      for ( int i = 0; i < ${Math.ceil(SOFTN * .6)}; i ++ ) { float a = float( i ) * 2.3999632 + j; vec2 o = vec2( cos( a ), sin( a ) ) * sqrt( ( float( i ) + .5 ) / ${Math.ceil(SOFTN * .6)}. ) * .012; float z = unpackRGBAToDepth( texture2D( m, c.xy + o ) ); if ( z < c.z + dot( o, g ) - .0006 ) { d += z; n += 1.; } }
+      if ( n < .5 ) return 1.; float w = clamp( ( c.z - d / n ) * .11, 1.2 / sz.x, .012 ), s = 0.;
+      for ( int i = 0; i < ${SOFTN}; i ++ ) { float a = float( i ) * 2.3999632 + j; vec2 o = vec2( cos( a ), sin( a ) ) * sqrt( ( float( i ) + .5 ) / ${SOFTN}. ) * w; s += step( c.z + dot( o, g ) - .0002, unpackRGBAToDepth( texture2D( m, c.xy + o ) ) ); }
+      return s / ${SOFTN}.; }
+  #endif`; }
   /* Lights: the sun gets the far shadows; whatever stands in for the sky is measured by how much of it is there. */
   sw('lights_fragment_begin', 'IncidentLight directLight;', '#ifdef USE_FOG\n\tfloat airO = airOpen( cameraPosition + vAirW + inverseTransformDirection( normal, viewMatrix ) * .9 );\n#else\n\tfloat airO = 1.;\n#endif\nfloat airK = .16 + .84 * airO;\nIncidentLight directLight;');
   sw('lights_fragment_begin', 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif',
-    'float airS = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#ifdef USE_FOG\n\t\tif ( receiveShadow ) airS = airShade( airS, vDirectionalShadowCoord[ i ].xy );\n\t\t#endif\n\t\tdirectLight.color *= airS;\n\t\t#else\n\t\tdirectLight.color *= airK;\n\t\t#endif');
+    'float airS = ( directLight.visible && receiveShadow ) ? ' + (SOFTN ? 'airSoft( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, vDirectionalShadowCoord[ i ] )' : 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )') + ' : 1.0;\n\t\t#ifdef USE_FOG\n\t\tif ( receiveShadow ) airS = airShade( airS, vDirectionalShadowCoord[ i ].xy );\n\t\t#endif\n\t\tdirectLight.color *= airS;\n\t\t#else\n\t\tdirectLight.color *= airK;\n\t\t#endif');
   sw('lights_fragment_begin', '#if defined( RE_IndirectSpecular )', '#if defined( RE_IndirectDiffuse )\n\tirradiance *= airK;\n#endif\n#if defined( RE_IndirectSpecular )');
   C.lights_fragment_maps += '\n#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )\n\tiblIrradiance *= airK;\n#endif\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\n\tradiance *= airK;\n#endif'; }

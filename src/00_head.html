@@ -85,7 +85,7 @@ button.go{background:#b9c98c;color:#12170f}button.go:hover:not(:disabled),button
 #slots small{display:block;font-weight:500;font-size:15px;color:#c0c1a8;grid-column:2/4}
 #slots .meter{grid-column:1/4;height:6px;background:rgba(0,0,0,.4)}#slots .meter i{display:block;height:100%;background:var(--holo)}#slots .n{color:var(--amber)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.set{display:grid;grid-template-columns:200px 1fr;align-items:center;gap:12px;min-height:46px;border-top:1px solid rgba(200,208,170,.13)}.set button{justify-self:start;min-height:36px;padding:5px 16px}
+.set{display:grid;grid-template-columns:200px 1fr;align-items:center;gap:12px;min-height:46px;border-top:1px solid rgba(200,208,170,.13)}.set.two small{grid-column:2;margin-top:-7px;padding-bottom:6px;opacity:.72;font-size:14.5px;line-height:1.25}.set button{justify-self:start;min-height:36px;padding:5px 16px}
 input[type=range]{width:100%;accent-color:var(--amber)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--amber)}input:focus-visible,body.pad input:focus{outline:3px solid var(--amber);outline-offset:3px}
 .slate{background:#262c29;border:7px solid #6a4c34;color:#f2f0e6;padding:14px 16px;font-size:22px;line-height:1.3}
 #keys{display:grid;grid-template-columns:auto 1fr 1fr;gap:5px 22px;margin:8px 0 18px;align-items:center}#keys u{text-decoration:none;color:var(--dim)}#keys b{justify-self:start;font-size:15px;box-shadow:none;background:rgba(220,217,194,.16);color:var(--bone)}
@@ -181,7 +181,7 @@ body.home #map,body.home #bars,body.home #cross,body.home #diag{display:none}bod
   <label class="set" for="sSens">Look speed<input id="sSens" type="range" min="0.3" max="2.5" step="0.1"></label>
   <label class="set" for="sAim">Aiming speed<input id="sAim" type="range" min="0.3" max="1.6" step="0.1"></label>
   <label class="set" for="sVol">Volume<input id="sVol" type="range" min="0" max="1" step="0.05"></label>
-  <div class="set"><span>Picture quality</span><button id="sGfx"></button></div>
+  <div class="set two"><span>Picture quality</span><button id="sGfx"></button><small id="sGfxN" aria-live="polite"></small></div>
   <div class="set"><span>Resolution</span><button id="sRes"></button></div>
   <label class="set" for="sFps">Show frame rate<input id="sFps" type="checkbox"></label>
   <div class="set"><span>Full screen</span><button id="sFull"></button></div>

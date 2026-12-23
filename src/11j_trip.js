@@ -22,7 +22,9 @@ function tripLoad(t) {
 let tripT = 40; function stepTrip(dt) { if (G.place !== 'world' || G.mode !== 'play') return; if ((tripT -= dt) < 0) { if (P.held || G.fight > .3) { tripT = 4; return; } tripT = 40; tripSave(); } }
 for (const n of ['pagehide', 'beforeunload']) addEventListener(n, tripSave); document.addEventListener('visibilitychange', () => { if (document.hidden) tripSave(); });
 
+/* The graphics card gave up: back to High, and start again. A trip is kept. */
+function tooMuch(e) { if (!gfx().tex) return; e.preventDefault(); settings.gfx = 'high'; store.set('settings', settings); try { tripSave(); } catch (x) { /* nothing to keep */ } setTimeout(() => location.reload(), 400); }
 function applyGfx(redo) {
-  const g = gfx(), was = applyGfx.was; applyGfx.was = g; if (was !== g) paceRange(); tune();
+  const g = gfx(), was = applyGfx.was; applyGfx.was = g; if (was !== g) paceRange(); tune(); if (g.tex) canvas.addEventListener('webglcontextlost', tooMuch, { once: true });
   if (redo && was && (was.near !== g.near || was.dense !== g.dense) && G.place === 'world') { for (const [k, c] of chunks) { world.remove(c); c.children[0].geometry.dispose(); c.children.forEach(m => m.isInstancedMesh && m.dispose()); chunks.delete(k); } chunkQ = []; stream.i = null; stream(true); }
 }

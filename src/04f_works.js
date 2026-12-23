@@ -69,7 +69,7 @@ const workMix = { head: `
       c=mix(vec3(.14,.075,.048),vec3(.225,.112,.055),n);c=mix(c,vec3(.115,.095,.085)*(.8+.5*n),ed);m=ed*.35;c=mix(c,vec3(.25,.24,.235)*(.7+.5*g2),ed2*ss(.35,.6,n));m=mix(m,.85,ed2*ss(.35,.6,n));c=mix(c,vec3(.33,.165,.07),ss(.6,.8,p1+.2*(1.-ed)*(n-.4))*.6);c=mix(c,c*vec3(.45,.4,.38),max(pit*.7,run*.4));c*=(.8+.4*f)*(1.+.24*(g1-.5)+.16*(g2-.5));c=mix(c,c*.42,oi*.6);
       h=.5+.16*ed+.06*ed2+.14*(n-.5)*(1.-.5*ed)+.1*(p1-.5)-.2*pit+.03*(g2-.5);r=mix(.9,.62,ed);r=mix(r,.42,ed2*ss(.35,.6,n));r=mix(r,.4,oi*.7);`]
 ] };
-const workTexs = bakeKinds(WORKS, workMix, TEXN, true);
+const workTexs = bakeKinds(WORKS, workMix, Math.min(TEXN, gfx().texW || TEXN), true);
 /*USE*/
 /* A material made of one of these, or of two of them: wherever chance says so the second takes over, on a wall as wide as a house. The pieces of
    an array are chosen by L; k is how many times the picture goes over a metre less one, when the uv is not already right. */
