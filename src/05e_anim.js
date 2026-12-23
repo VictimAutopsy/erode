@@ -2,7 +2,7 @@
 /* ---------- 5e. Animation ----------
    Nothing slides: feet are planted in the world and legs are solved to reach them. On top of that run
    springs for weight, and keyframed clips whose hand paths are solved with the same IK. */
-const _x = new V3(), _y = new V3(), _z = new V3(), _t = new V3(), _u = new V3(), _w = new V3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _e1 = new THREE.Euler(), _bm = new THREE.Matrix4(), UPV = new V3(0, 1, 0);
+const _x = new V3(), _y = new V3(), _z = new V3(), _t = new V3(), _u = new V3(), _w = new V3(), _wt = new V3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _e1 = new THREE.Euler(), _bm = new THREE.Matrix4(), UPV = new V3(0, 1, 0);
 /* Two-bone solve in the parent's space. Bones point down -Y. flex +1 bends like a knee, -1 like an elbow. w blends over the current pose. */
 function ik(up, lo, tx, ty, tz, px, py, pz, a, b, flex, w = 1) {
   _t.set(tx, ty, tz).sub(up.position); let L = _t.length(); if (L < 1e-4) return; _t.divideScalar(L); L = clamp(L, Math.abs(a - b) + .02, a + b - .004); _u.set(px, py, pz); _u.addScaledVector(_t, -_u.dot(_t)); if (_u.lengthSq() < 1e-6) _u.set(0, 0, 1).addScaledVector(_t, -_t.z); _u.normalize();
@@ -18,13 +18,15 @@ class Spring { constructor(k = 120, c = 14) { this.k = k; this.c = c; this.x = t
 class Feet {
   constructor(homes, offs) { this.f = homes.map(([x, z], i) => ({ hx: x, hz: z, off: offs[i], x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, st: true, up: 0, t: 0, idle: 0, lift: 0, p: 0 })); this.phase = Math.random(); this.live = false; }
   home(f, b, out) { const c = Math.cos(b.yaw), s = Math.sin(b.yaw); out.x = b.x + f.hx * c + f.hz * s; out.z = b.z - f.hx * s + f.hz * c; return out; }
-  place(b) { for (const f of this.f) { this.home(f, b, f); f.y = b.floor(f.x, f.z); f.st = true; f.up = f.idle = 0; } this.live = true; }
+  /* Beside a face too steep to step on, a foot comes in under him instead of going up it. */
+  snug(q, b) { if (b.snug) for (let i = 0; i < 5 && b.floor(q.x, q.z) - b.y > .5; i++) { q.x = lerp(q.x, b.x, .3); q.z = lerp(q.z, b.z, .3); } return q; }
+  place(b) { for (const f of this.f) { this.snug(this.home(f, b, f), b); f.y = b.floor(f.x, f.z); f.st = true; f.up = f.idle = 0; } this.live = true; }
   update(dt, b, o, step) {
     const v = Math.hypot(b.vx, b.vz), go = v > (o.min ?? .35), T = o.stride / Math.max(v, .3); if (!this.live || Math.hypot(this.f[0].x - b.x, this.f[0].z - b.z) > o.reach * 5) this.place(b); if (go) this.phase += dt / T; let busy = 0; for (const f of this.f) if (f.idle > 0) busy++;
-    for (let i = 0; i < this.f.length; i++) { const f = this.f[i], h = this.home(f, b, _w), duty = o.dutyOf ? o.dutyOf(i) : o.duty, lift = o.liftOf ? o.liftOf(i) : o.lift;
+    for (let i = 0; i < this.f.length; i++) { const f = this.f[i], h = this.snug(this.home(f, b, _w), b), duty = o.dutyOf ? o.dutyOf(i) : o.duty, lift = o.liftOf ? o.liftOf(i) : o.lift;
       if (go) { f.idle = 0; let p = (this.phase + f.off) % 1; if (p < 0) p += 1; f.p = p;
-        if (p < duty) { if (!f.st) { f.st = true; f.up = 0; f.y = b.floor(f.x, f.z); if (step) step(i, f, v); } const dx = f.x - h.x, dz = f.z - h.z, d = Math.hypot(dx, dz), m = o.reach; if (d > m) { f.x = h.x + dx / d * m; f.z = h.z + dz / d * m; } f.y = b.floor(f.x, f.z); f.t = p / duty; }
-        else { if (f.st) { f.st = false; f.fx = f.x; f.fy = f.y; f.fz = f.z; } const t = (p - duty) / (1 - duty), rem = (1 - t) * (1 - duty) * T + duty * T * .5, k = Math.min(1, o.reach / Math.max(.01, v * duty * T * .5)), X = h.x + b.vx * rem * k, Z = h.z + b.vz * rem * k, e = t * t * (3 - 2 * t); f.x = lerp(f.fx, X, e); f.z = lerp(f.fz, Z, e); f.up = Math.sin(Math.PI * Math.pow(t, .8)); f.y = lerp(f.fy, b.floor(X, Z), e) + f.up * lift; f.t = t; } }
+        if (p < duty) { if (!f.st) { f.st = true; f.up = 0; f.y = b.floor(f.x, f.z); if (step) step(i, f, v); } const dx = f.x - h.x, dz = f.z - h.z, d = Math.hypot(dx, dz), m = o.reach; if (d > m) { f.x = h.x + dx / d * m; f.z = h.z + dz / d * m; } this.snug(f, b); f.y = b.floor(f.x, f.z); f.t = p / duty; }
+        else { if (f.st) { f.st = false; f.fx = f.x; f.fy = f.y; f.fz = f.z; } const t = (p - duty) / (1 - duty), rem = (1 - t) * (1 - duty) * T + duty * T * .5, k = Math.min(1, o.reach / Math.max(.01, v * duty * T * .5)), to = this.snug(_wt.set(h.x + b.vx * rem * k, 0, h.z + b.vz * rem * k), b), X = to.x, Z = to.z, e = t * t * (3 - 2 * t); f.x = lerp(f.fx, X, e); f.z = lerp(f.fz, Z, e); f.up = Math.sin(Math.PI * Math.pow(t, .8)); f.y = lerp(f.fy, b.floor(X, Z), e) + f.up * lift; f.t = t; } }
       else { if (!f.st && f.idle <= 0) { f.idle = 1; f.fx = f.x; f.fz = f.z; f.fy = f.y; busy++; } const d = Math.hypot(f.x - h.x, f.z - h.z); if (f.idle <= 0 && !busy && d > (o.shuffle ?? .24)) { f.idle = 1; f.fx = f.x; f.fz = f.z; f.fy = f.y; busy++; } if (f.idle > 0) { f.idle -= dt / (o.idleT ?? .3); const t = 1 - Math.max(0, f.idle), e = t * t * (3 - 2 * t); f.st = false; f.x = lerp(f.fx, h.x, e); f.z = lerp(f.fz, h.z, e); f.up = Math.sin(Math.PI * t); f.y = lerp(f.fy, b.floor(f.x, f.z), e) + f.up * lift * .6; f.t = t; if (f.idle <= 0) { f.st = true; f.idle = f.up = 0; f.y = b.floor(f.x, f.z); f.t = .5; if (step) step(i, f, .8); } } else f.t = .5; } }
   }
 }
