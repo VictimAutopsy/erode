@@ -173,10 +173,11 @@ body.home #map,body.home #bars,body.home #cross,body.home #diag{display:none}bod
 <script type="module">
 /* ============================================================================
    ERODE: single-file open-world extraction shooter
-   1 Loader + maths        5a-e Models + animation    10  Machines, Signal, danger director
-   2 SubsystemManager      6 Sky, open world          11  Loot, tools, the Hollow, trips
-   3 Synthesis + audio     7 Particles, 8 post        12  HUD
-   4 Textures              9 Player + combat          13  Input, main loop, boot
+   1 Loader + maths, 1b workers     5  Models: the brute, gear, machines, giants   10 Stalkers, warnings
+   2 SubsystemManager               6  Sky, open world, places; 6g-k the five      11 Loot, tools, the Hollow, trips;
+   3 Synthesis + audio                 far places beyond the storm wall               b-i giants, birds, herd, trader;
+   4 Textures                       7  Particles, 8 post                               j saved trips, k-o far places + upgrades
+                                    9  Player + combat, 9b aiming                  12 HUD, controller, screen; 13 main loop, boot
    ========================================================================== */
 /* ---------- 1. Loader + maths ---------- */
 const $ = id => document.getElementById(id);
@@ -1486,7 +1487,7 @@ const BUILD = {
 };
 const wreckSpots = [], mesaSpots = [];
 const stormEdge = (n, m) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, c = Math.cos(a), s = Math.sin(a); let r = 860; while (r > WR && stormD(c * r, s * r) > m) r -= 3; let hi = r + 3; for (let k = 0; k < 5; k++) { const e = (r + hi) / 2; if (stormD(c * e, s * e) > m) hi = e; else r = e; } return [c * r, s * r]; });
-function stormWall(m) { const P = [], U = [], I = [], n = 300, H = 130, E = stormEdge(n, m); for (let i = 0; i <= n; i++) { for (const y of [-H, H]) { P.push(E[i][0], y, E[i][1]); U.push(i / n, y > 0 ? 1 : 0); } if (i < n) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
+function stormWall(m) { const P = [], U = [], I = [], n = 300, H = 130, E = stormEdge(n, m); for (let i = 0; i <= n; i++) { for (const y of [-H, H]) { P.push(E[i][0], y, E[i][1]); U.push(i / n, y > 0 ? 1 : 0); } if (i < n) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }
 function buildWorld() {
   rnd = mulberry(2047); buildFar(); for (const s of SITES) { if (s.bay) continue; const q = new Site(s); if (s.id === 'foundry') buildFoundry(q); else BUILD[s.tower ? 'tower' : s.id](q); q.done(); }
   { // pylons and wrecks between the landmarks
@@ -1495,7 +1496,7 @@ function buildWorld() {
     for (let i = 0; i < 6000 && mesaSpots.length < 8; i++) { const a = R(TAU), d = Math.sqrt(rnd()) * 500, x = Math.cos(a) * d, z = Math.sin(a) * d; if (mesa(x, z) < .999) continue; const y = groundY(x, z); if (Math.abs(groundY(x + 3, z) - y) + Math.abs(groundY(x, z + 3) - y) > 1.6 || mesaSpots.some(m => Math.hypot(m.x - x, m.z - z) < 90)) continue; mesaSpots.push({ kind: 'cache', x, z }); }
   }
   buildDress(); buildLake(); plantHouses(); for (const s of BAYS) { rnd = mulberry(s.seed); Site.nc = Site.nb = 0; const q = new Site(s); s.grp = q.g; BUILD[s.id](q); q.done(); }
-  const sg = stormWall(10), sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: lavaU.t, c: { value: FOG } }, vertexShader: 'varying vec2 u;varying vec3 w;void main(){u=uv;w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;uniform vec3 c;varying vec2 u;varying vec3 w;float h(vec2 a){return fract(sin(dot(a,vec2(12.98,78.23)))*43758.5);}float n(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float a=atan(w.z,w.x)*38.;vec2 p=vec2(a+t*.35,w.y*.035-t*.12);float k=n(p)*.5+n(p*2.3+t*.1)*.3+n(p*5.1)*.2;float d=smoothstep(1.,.25,u.y+k*.4);gl_FragColor=vec4(c*(.45+k*.75),d*(.6+.4*k));}' }), st = new Mesh(sg, sm); st.position.y = 70; st.frustumCulled = false; world.add(st);
+  const sg = stormWall(10), sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: lavaU.t, c: { value: FOG } }, vertexShader: 'varying vec2 u;varying vec3 w;varying vec2 nn;varying vec2 e;void main(){u=uv;w=position;nn=normal.xz;e=(modelMatrix*vec4(position,1.)).xz-cameraPosition.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;uniform vec3 c;varying vec2 u;varying vec3 w;varying vec2 nn;varying vec2 e;float h(vec2 a){return fract(sin(dot(a,vec2(12.98,78.23)))*43758.5);}float n(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float a=atan(w.z,w.x)*38.;vec2 p=vec2(a+t*.35,w.y*.035-t*.12);float k=n(p)*.5+n(p*2.3+t*.1)*.3+n(p*5.1)*.2;float d=smoothstep(1.,.25,u.y+k*.4);float f=abs(dot(normalize(nn),normalize(e)));gl_FragColor=vec4(c*(.45+k*.75),d*(.6+.4*k)*smoothstep(.02,.34,f));}' }), st = new Mesh(sg, sm); // seen along its length it thins out, or the bays would show a hard edge in the sky st.position.y = 70; st.frustumCulled = false; world.add(st);
 }
 /* ---------- 9b. The Drowned Mile and the Glass Scar ---------- */
 const LAKE = { x: siteBy.mile.x, z: siteBy.mile.z, r: 74, y: siteBy.mile.y + 1.25 }, SCAR = siteBy.scar;
@@ -2120,7 +2121,10 @@ function buildBone(q) {
   for (const [x, z, y, rx, ry, rz, len] of [[-64, -8, -1, 0, .8, 1.05, 15], [38, 52, .2, .12, 2.2, .1, 17], [8, -58, -.6, .3, 4, .5, 13], [70, -8, -.6, -.2, 5.2, .9, 14]]) { piece(wingG(len, 5, 2.6, .9, 1.2, 0xb4aea2, false), x, y, z, rx, ry, rz); for (let i = 0; i < 6; i++) { const d = i / 6 * len * Math.cos(rz); if (Math.sin(rz) * d < 2.6) q.post(x + Math.cos(ry) * d, z - Math.sin(ry) * d, 1.4, 2 + Math.sin(rz) * d); } }
   for (const [x, z, y, rx, ry] of [[-14, -48, .5, .35, .6], [40, -20, .3, -.3, 2.4], [-40, 16, .6, .5, 4], [16, 26, .2, -1.2, 1], [50, 44, .4, .2, 5.2], [-26, 58, .6, -.4, 3]]) { piece(engineG(1), x, y, z, rx, ry, 0); q.post(x, z, 1.3, 2); }
   { const k = flyer({ L: 15, R: 3.8, yc: 0, stripe: 0xc09a48, tail: false, n: 18, n0: .45, hole: t => t < .03 + .02 * Math.sin(t * 90) }), x = -46, z = -14, y = gy(x, z); for (const g of [...k.skin, k.geo()]) PK.add(g, x, y + 2.6, z, .55, 2.4, .5, 'YXZ'); q.post(x, z, 4, 8); }
-  for (const [x, z, r] of [[-18, 8, 1], [30, 16, 2], [-32, 36, 0]]) { const y = gy(x, z); q.m.add(cylS(.17, 3.4, c.steel, 10), x, y + 1.3, z, r * .3, r, .3).add(cylS(.1, 1.5, c.iron, 8), x + .5, y + 2.8, z, 0, 0, X90 + .3); for (const e of [-1, 1]) q.m.add(torus(.5, .2, 0x1c1a1a, TAU, 18, 8), x + .5 + e * .55, y + 2.8 + e * .17, z, 0, X90 + .3); q.post(x, z, .5, 3); }
+  { // undercarriage, torn off and lying where it stopped: two wheels and the leg that held them
+    const wk = new Kit().add(cylS(.09, 1.5, c.iron, 8), 0, .6, 0, 0, 0, X90).add(strut([0, .6, 0], [0, .52, 1.5], .2, c.steel, 10), 0, 0, 0).add(strut([0, .52, 1.5], [0, .16, 3.5], .14, 0x9a968c, 10), 0, 0, 0).add(strut([0, .85, .3], [0, 1.05, .95], .06, c.iron, 6), 0, 0, 0).add(strut([0, 1.05, .95], [0, .66, 1.6], .06, c.iron, 6), 0, 0, 0).add(strut([0, .45, 1.9], [1.1, .1, 3], .07, c.iron, 6), 0, 0, 0); for (const e of [-1, 1]) wk.add(torus(.46, .2, 0x1c1a1a, TAU, 18, 8), e * .52, .6, 0, 0, X90).add(cylS(.3, .2, 0x8d887c, 12), e * .52, .6, 0, 0, 0, X90).add(cylS(.11, .3, c.iron, 8), e * .56, .6, 0, 0, 0, X90); const wg = wk.geo();
+    for (const [x, z, r] of [[-18, 8, 1], [30, 16, 2], [-32, 36, 0]]) { const y = gy(x, z), y1 = gy(x + Math.sin(r) * 3.4, z + Math.cos(r) * 3.4); q.m.add(wg.clone(), x, y - .16, z, -Math.atan2(y1 - y, 3.4), r, 0, 'YXZ'); q.post(x, z, .8, 1.3); }
+  }
   /* luggage */
   { const l = [], cg = new Kit().add(slab(.72, .5, .24, { bev: .04, cut: .1, color: 0xffffff })).add(tube([[-.12, .25, 0], [-.1, .33, 0], [.1, .33, 0], [.12, .25, 0]], .02, 0x3a3430, 6)).add(box(.74, .04, .25, 0x5a5048), 0, .08, 0).geo(), at = (S, a, b, n, w, d) => { for (let i = 0; i < n; i++) { const [x, z] = loc(S, a + R(-w, w), b + R(-d, d)), f = rnd() < .6, k = R(.8, 1.35); l.push([x, gy(x, z) + (f ? .12 : .24) * k + (rnd() < .15 ? .24 : 0), z, k, k, k, f ? X90 : R(-.1, .1), R(TAU), 0, pick2([0x7a3c34, 0x3c6468, 0x9a7a3a, 0xb8a888, 0x54483c, 0x4e5a48, 0x8a5a3c])]); } }; at(PLANES[1], 0, 2.4, 34, 6, 3.4); at(PLANES[0], -5, 6, 14, 3, 3); at(PLANES[0], 0, 4, 12, 2, 9); at(PLANES[2], 0, 4, 16, 2.2, 12); at(PLANES[2], 0, 22, 14, 5, 4); at({ x: 0, z: 0, ry: 0 }, 0, 0, 22, 44, 44); makeInst(cg, ironMat, l, q.g, true); }
   /* the tower that asked them down */
