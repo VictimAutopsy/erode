@@ -106,7 +106,7 @@ function seeFolk() {
 /* What they are lit by: blue for sleep, amber for her, warm once they are awake; dark and iced over where the power did not last. */
 function lightPods() {
   const h = new Color(), k = S.power > 0 ? 1 : .55; for (const p of PODS) { const c = HOME.lamp[p.i], lit = p.i === 40 || p.rank < S.sleepers - 1; p.on = lit && S.woke !== 1; if (S.woke === 1) c.setRGB(1.1, .7, .36); else if (!lit) c.setRGB(.05, .03, .03); else if (p.i === 40) c.setRGB(k, .62 * k, .26 * k); else c.setRGB(.42 * k, 1.02 * k, 1.16 * k); for (const m of [HOME.back, HOME.glass]) m.setColorAt(p.i, c); HOME.hood.setColorAt(p.i, lit || S.woke === 1 ? h.copy(c).multiplyScalar(1.5) : h.setRGB(.5, .04, .02)); }
-  for (const m of [HOME.back, HOME.glass, HOME.hood]) m.instanceColor.needsUpdate = true; HOME.glass.visible = S.woke !== 1; HOME.key = ''; leftNow(); GLOW.stale = true; reactor.material.uniforms.k.value = .35 + .75 * Math.min(1, S.power / 6);
+  for (const m of [HOME.back, HOME.glass, HOME.hood]) m.instanceColor.needsUpdate = true; HOME.glass.visible = S.woke !== 1; HOME.key = null; leftNow(); GLOW.stale = true; reactor.material.uniforms.k.value = .35 + .75 * Math.min(1, S.power / 6);
 }
 /* The floor: flags round her and down the middle, a duct that takes the power past every pod, five steps, and in the hall poured slabs with room for the rails. What he walks on has its top exactly where homeY says. */
 function layFloor(q) {
