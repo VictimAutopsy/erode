@@ -1,0 +1,23 @@
+{
+ "v": 1,
+ "n": 2,
+ "shell": 1,
+ "notes": [
+  "Closing the game in the middle of a trip no longer muddles the shelves: what he comes home with is counted right."
+ ],
+ "at": "aa8af466c5603dd291e9129cf0039d200d436365",
+ "files": {
+  "icon.png": {
+   "bytes": 344655,
+   "sha256": "7b0343305889d4e8116f06264dfe57be884c79f4b3d660a158a853d3ff1af1d6"
+  },
+  "index.html": {
+   "bytes": 1163264,
+   "sha256": "3f9d6b9e225453b5d8156097c55c6c91f4835cea0b21bab513a8cf57932b5d3d"
+  },
+  "three.module.min.js": {
+   "bytes": 691648,
+   "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  }
+ }
+}
