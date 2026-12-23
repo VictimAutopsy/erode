@@ -3,7 +3,7 @@
 const metal = (kind, color) => { const m = plainMat(); m.kind = kind; if (color !== undefined) m.color.set(color); if (kind === 'armor') { m.emissive.set(0xff5a14); m.emissiveMap = texArmor.glow; m.emissiveIntensity = 0; return worked(m, 'armor', 7, { alt: 8, at: .6, wide: .06, own: 1, wear: 1, gain: 1.32 }); } return worked(m, 'iron', 12, { alt: 8, at: .6, wide: .07, own: 1, wear: 1, gain: 1.15 }); };
 const kin = m => metal(m.kind, m.color); // another of the same, with a colour and a glow of its own
 const armorMat = metal('armor'), ironMat = metal('iron');
-const tapeMat = new THREE.MeshStandardMaterial({ color: 0x8d9191, roughness: .45, metalness: .45 });
+const tapeMat = new THREE.MeshStandardMaterial({ color: 0x8d9191, roughness: .45, metalness: .45 }), oldTape = new THREE.MeshStandardMaterial({ color: 0x4b463d, roughness: .78, metalness: .2 }); // on him it is new, on them it has been there for ninety years
 const hot = (hex, k) => new THREE.MeshBasicMaterial({ color: new Color(hex).multiplyScalar(k) });
 const INK = { iron: 0xa39c94, dark: 0x5c5650, rust: 0xa89a90, copper: 0xf0a070, brass: 0xe6c27c, armor: 0xcfccc2, plate: 0x8f8b84, scrap: 0xb59a86, steel: 0xd8d5cf, yellow: 0xe0b860 };
 
