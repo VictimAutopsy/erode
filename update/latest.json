@@ -1,0 +1,27 @@
+{
+ "v": 1,
+ "n": 4,
+ "shell": 1,
+ "notes": [
+  "The whole valley is made anew: ground, cliffs, walls, metal, cars, water, trees and light.",
+  "Rooms are full of what people left behind, and it is dark where a roof still holds.",
+  "Dust hangs in the sun, and shadows reach across the valley.",
+  "Two new picture settings on the pause screen, for strong computers: Ultra, and one that asks if yours can run it.",
+  "On a Steam Deck, leave it on Automatic."
+ ],
+ "at": "b2310b808bcaf333e70563a512a47c898c6c5c4a",
+ "files": {
+  "icon.png": {
+   "bytes": 344655,
+   "sha256": "7b0343305889d4e8116f06264dfe57be884c79f4b3d660a158a853d3ff1af1d6"
+  },
+  "index.html": {
+   "bytes": 1350530,
+   "sha256": "b46118087227f3bceb0cfcfe1524618bc8ab1647fd7bcbcbc2274f2c04dcff9f"
+  },
+  "three.module.min.js": {
+   "bytes": 691648,
+   "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  }
+ }
+}
