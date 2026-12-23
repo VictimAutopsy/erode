@@ -1,0 +1,25 @@
+{
+ "v": 1,
+ "n": 7,
+ "shell": 1,
+ "notes": [
+  "The Hollow is a real cave now, and you can walk up to everyone asleep in it.",
+  "The lift is gone. A cart on rails takes you to the valley. You can drive it, or hold the use button to be there at once.",
+  "It waits where you got off, and takes you home again."
+ ],
+ "at": "0b603dc8be2f18365f32ccf9c5dab0307645d8ba",
+ "files": {
+  "icon.png": {
+   "bytes": 344655,
+   "sha256": "7b0343305889d4e8116f06264dfe57be884c79f4b3d660a158a853d3ff1af1d6"
+  },
+  "index.html": {
+   "bytes": 1641940,
+   "sha256": "9146448051a386dc79f209cb96ed5c887cd9a5e2c906b8665b237cc242e97cfc"
+  },
+  "three.module.min.js": {
+   "bytes": 691648,
+   "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  }
+ }
+}
