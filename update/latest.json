@@ -1,0 +1,27 @@
+{
+ "v": 1,
+ "n": 8,
+ "shell": 1,
+ "notes": [
+  "He walks and runs a good deal faster, and a whole body takes more blows.",
+  "Look for scrap. At home it mends whatever is broken, at the workbench or from the shelves.",
+  "Parts you find are better ones now. Each makes a leg, an arm, an ear or an eye better for good, up to three times.",
+  "Tape holds until something hits it, even over several trips.",
+  "The machines leave you far more time to look around. The torn, flickering picture of a hurt eye is gone, and the land no longer jumps into shape."
+ ],
+ "at": "4a4c6ca428d24958f8c9f56ab43f163d6cf8c9fc",
+ "files": {
+  "icon.png": {
+   "bytes": 344655,
+   "sha256": "7b0343305889d4e8116f06264dfe57be884c79f4b3d660a158a853d3ff1af1d6"
+  },
+  "index.html": {
+   "bytes": 1659546,
+   "sha256": "8fead85382224792a197b2d28cfc2be6bc51e43fb132b5ab119149b2f118e2a0"
+  },
+  "three.module.min.js": {
+   "bytes": 691648,
+   "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  }
+ }
+}
