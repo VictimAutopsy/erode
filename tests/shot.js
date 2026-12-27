@@ -12,7 +12,9 @@ await p.route('https://fonts.g*/**',r=>r.abort());
 // surfaces are worked out by the graphics chip; done in software, small ones will do. TEX=1024 for the real size
 await p.addInitScript(t=>{try{localStorage.setItem('erode.tex',t)}catch(e){}},process.env.TEX||'256');
 if(process.env.INITJS)await p.addInitScript({path:process.env.INITJS});
-await p.goto('file://'+(process.env.PG||require('path').join(__dirname,'../index.html')));
+// by an address, as the real program does it, and not as a file: a page that is a file and is loaded again finds nothing of what it kept, about one time in five (0 of 655 by an address, 0 of 282 in the program)
+const at='http://localhost:8197/',pg=process.env.PG||require('path').join(__dirname,'../index.html');await p.route(at+'**',r=>{const u=new URL(r.request().url()).pathname;return u==='/index.html'?r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(pg)}):u==='/three.module.min.js'?r.fulfill({contentType:'text/javascript',body:fs.readFileSync(__dirname+'/../lib/three.module.min.js')}):r.fulfill({status:404,body:''})});
+await p.goto(at+'index.html');
 if(log.some(l=>/^PAGEERR/.test(l))){console.log('BROKEN PAGE '+log.join('\n'));return b.close()}
 await Promise.race([p.waitForFunction('window.ERODE',null,{timeout:100000}),p.waitForEvent('pageerror',{timeout:101000}).then(()=>{throw Error('page error')})]).catch(e=>log.push('NOBOOT '+e.message));
 try{await fn(p)}catch(e){log.push('TEST '+e.stack)}console.log([...new Set(log)].filter(x=>!/ERR_FAILED|GPU stall/.test(x)).join('\n')||'clean');await b.close();}

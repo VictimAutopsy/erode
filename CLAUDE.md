@@ -92,6 +92,7 @@ It ships three ways from the same source:
 - A collider with `hc = .01` is not seen by the camera; 0 counts as not set.
 - Inside `makeChunk` the name `P` is a list of points, not the player: ask `chunkD` how far off he is.
 - A hurt eye may dim, blur and narrow the picture. It must not shift lines of it or flicker: the owner took that for a fault of the screen.
+- A page opened as a file (`file://`) finds its `localStorage` empty about one time in five when it is loaded again. By an address, and in the real program, never. So the checks open the game by an address (`tests/shot.js`).
 - More than three games at once do not start in time on four processors: those failures are not the game's.
 
 ## Still open with the owner
