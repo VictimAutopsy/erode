@@ -9,10 +9,12 @@ const SYS = {
   optic: { name: 'OPTIC', group: 'head', fx: 'Cracks, blur, tunnel vision', want: 'sensor' },
   memory: { name: 'MEMORY BANK', group: 'head', fx: 'Map and readouts', want: 'coil' }
 };
-const IDS = Object.keys(SYS);
+const IDS = Object.keys(SYS), noBag = () => ({ tape: 0, coil: 0, sensor: 0, cell: 0, scrap: 0 });
+/* Better parts: S.lv says how many times each has been replaced by one from the valley (0 to 3). */
+const LVN = 3, lvOf = id => S.lv[id] || 0, legLv = () => lvOf('leg_l') + lvOf('leg_r');
 class SubsystemManager {
   constructor() { this.listeners = []; this.reset(); }
-  reset() { this.s = {}; for (const id of IDS) this.s[id] = { base: 100, patch: 0, hold: 0 }; this.emit('reset'); }
+  reset() { this.s = {}; for (const id of IDS) this.s[id] = { base: 100, patch: 0 }; this.emit('reset'); }
   on(fn) { this.listeners.push(fn); }
   emit(type, id, data) { for (const f of this.listeners) f(type, id, data); }
   eff(id) { return Math.min(100, this.s[id].base + this.s[id].patch); }
@@ -20,16 +22,15 @@ class SubsystemManager {
   state(id) { const e = this.eff(id); return e <= 0 ? 'dead' : e < 36 ? 'crit' : e < 80 ? 'worn' : 'ok'; }
   integrity() { return IDS.reduce((a, id) => a + this.eff(id), 0) / IDS.length; }
   locomotion() { return (this.eff('leg_l') + this.eff('leg_r')) / 2; }
-  /* Tape soaks up most of a blow, but base damage is permanent. */
+  /* Whole metal turns most of a blow, worn metal less of it, and tape hardly any: a taped part gives out in about half as many hits.
+     Tape stays on until it is hit off. The metal under it only suffers once the tape is gone. A better part is tougher. */
   hit(id, dmg) {
-    const s = this.s[id], before = this.state(id), soak = Math.min(s.patch, dmg * .7);
-    s.patch -= soak; s.base = Math.max(0, s.base - (dmg - soak));
-    this.emit('hit', id, { before, after: this.state(id) });
+    const s = this.s[id], before = this.state(id), k = 1 / (1 + .25 * lvOf(id)); let torn = false;
+    if (s.patch > 0) { const d = dmg * .95 * k, over = d - s.patch; s.patch = Math.max(0, s.patch - d); torn = !s.patch; if (over > 0) s.base = Math.max(0, s.base - over * .5); }
+    else s.base = Math.max(0, s.base - dmg * k * (s.base >= 80 ? .45 : .6));
+    this.emit('hit', id, { before, after: this.state(id), torn });
   }
-  patch(id, amount) { const s = this.s[id]; s.patch = Math.min(100 - s.base, s.patch + amount); s.hold = 45; this.emit('patch', id); }
-  update(dt) { // tape holds for 45 s, then peels
-    for (const id of IDS) { const s = this.s[id]; if (s.patch <= 0) continue; if (s.hold > 0) s.hold -= dt; else { s.patch = Math.max(0, s.patch - dt * 2.4); if (!s.patch) this.emit('peel', id); } }
-  }
+  patch(id, amount) { const s = this.s[id]; s.patch = Math.min(100 - s.base, s.patch + amount); this.emit('patch', id); }
   /* Which part a blow lands on: attack height decides the group, side decides the limb. */
   route(kind, side, front) {
     const want = kind === 'legs' ? ['leg_' + side] : kind === 'arms' ? ['arm_' + side] : front ? ['optic', 'ear_' + side, 'optic', 'memory'] : ['memory', 'ear_' + side, 'memory'];

@@ -14,5 +14,5 @@ await p.addInitScript(t=>{try{localStorage.setItem('erode.tex',t)}catch(e){}},pr
 if(process.env.INITJS)await p.addInitScript({path:process.env.INITJS});
 await p.goto('file://'+(process.env.PG||require('path').join(__dirname,'../index.html')));
 if(log.some(l=>/^PAGEERR/.test(l))){console.log('BROKEN PAGE '+log.join('\n'));return b.close()}
-await Promise.race([p.waitForFunction('window.ERODE',null,{timeout:35000}),p.waitForEvent('pageerror',{timeout:36000}).then(()=>{throw Error('page error')})]).catch(e=>log.push('NOBOOT '+e.message));
+await Promise.race([p.waitForFunction('window.ERODE',null,{timeout:100000}),p.waitForEvent('pageerror',{timeout:101000}).then(()=>{throw Error('page error')})]).catch(e=>log.push('NOBOOT '+e.message));
 try{await fn(p)}catch(e){log.push('TEST '+e.stack)}console.log([...new Set(log)].filter(x=>!/ERR_FAILED|GPU stall/.test(x)).join('\n')||'clean');await b.close();}

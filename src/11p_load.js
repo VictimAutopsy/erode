@@ -2,16 +2,16 @@
    His body is the bag: one big thing on the back, a small one on each hip, one in the left hand, and a second on the
    back once the cargo frame is fitted. What you see on him is what he has.
    P.back, P.rack, P.hipl, P.hipr and P.hand hold the things; P.backM and so on are their models; S.gun is the weapon in use. */
-const MNT = ['back', 'rack', 'hipl', 'hipr', 'hand'], SALV = ['tape', 'coil', 'sensor', 'cell'], HIPKG = 14;
+const MNT = ['back', 'rack', 'hipl', 'hipr', 'hand'], SALV = ['tape', 'coil', 'sensor', 'cell', 'scrap'], SHELFS = ['tape', 'coil', 'sensor', 'scrap'], HIPKG = 14;
 const MNAME = { back: 'Back', rack: 'Cargo frame', hipl: 'Left hip', hipr: 'Right hip', hand: 'Left hand' }, WHERE = { back: 'on your back', rack: 'on the cargo frame', hipl: 'on your left hip', hipr: 'on your right hip', hand: 'in your left hand' };
 const framed = () => S.on.includes('frame'), mounts = () => MNT.filter(m => m !== 'rack' || framed()), worn = () => MNT.map(m => P[m]).filter(Boolean), same = (a, b) => !!a && !!b && a.k === b.k && a.t === b.t;
 const small = i => i.k !== 'wpn' && itemKg(i) <= HIPKG, fits = (i, s) => mounts().includes(s) && (s !== 'hipl' && s !== 'hipr' || small(i));
 /* The left hand is filled last: it is the one that tears machines apart. */
 const slotFor = (i, not) => (small(i) ? ['hipl', 'hipr', 'back', 'rack', 'hand'] : ['back', 'rack', 'hand']).find(s => s !== not && !P[s] && fits(i, s)) || null;
-const rawKg = () => P.bag.tape + P.bag.coil * 2 + P.bag.sensor + P.bag.cell * 7 + worn().reduce((a, i) => a + itemKg(i), 0), loadKg = () => Math.round(rawKg() * (framed() ? .5 : 1));
-/* What weight does: 4% slower for every 10 kg, and heard further. */
-const slowBy = kg => clamp(kg / 260, 0, .42), heardAt = (kg, how) => Math.round({ soft: 6, walk: 19, run: 44 }[how] * (S.on.includes('soles') ? .45 : 1) * loud() * (1 + kg / 160));
-const nameN = (k, n) => k === 'tape' ? `${n} tape` : `${n} ${ITEMS[k].name}${n === 1 ? '' : 's'}`, listed = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0] || '', bagWords = b => listed(SALV.filter(k => b[k] > 0).map(k => nameN(k, b[k])));
+const rawKg = () => P.bag.tape + P.bag.coil * 2 + P.bag.sensor + P.bag.cell * 7 + P.bag.scrap + worn().reduce((a, i) => a + itemKg(i), 0), loadKg = () => Math.round(rawKg() * (framed() ? .5 : 1));
+/* What weight does: 3% slower for every 10 kg, and heard further. */
+const slowBy = kg => clamp(kg / 340, 0, .3), heardAt = (kg, how) => Math.round({ soft: 6, walk: 18, run: 40 }[how] * (S.on.includes('soles') ? .45 : 1) * loud() * (1 + kg / 160));
+const nameN = (k, n) => k === 'tape' || k === 'scrap' ? `${n} ${k}` : `${n} ${ITEMS[k].name}${n === 1 ? '' : 's'}`, listed = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0] || '', bagWords = b => listed(SALV.filter(k => b[k] > 0).map(k => nameN(k, b[k])));
 
 /* ---- hanging things on him ---- */
 const _bb = new THREE.Box3(), _bs = new V3();
@@ -28,7 +28,7 @@ function hang(s, i) { // puts the thing on him, whatever was there before
 function unload(s) { if (P[s + 'M']) P[s + 'M'].removeFromParent(); P[s + 'M'] = null; const i = P[s] || null; P[s] = null; return i; }
 const strip = () => { for (const s of MNT) unload(s); };
 function thud(i, k = .6) { const kg = itemKg(i); audio.play(kg > HIPKG ? 'lift' : 'clasp', { gain: k }); anim.flinch(0, -.4 * Math.min(1, kg / 24), .4); }
-const liftSay = (i, s) => say(itemName(i).toUpperCase(), `${WHERE[s][0].toUpperCase() + WHERE[s].slice(1)}. ` + (i.k === 'odd' ? ODD[i.t].d + ' Tally wants it.' : i.k === 'part' ? 'Bring it home to fit it.' : i.k === 'up' ? TOOL[i.t].d : i.t === S.gun ? 'A spare.' : `${padPrompts() ? 'Hold ' + btn('Y') : '1 or the mouse wheel'} to fight with it.`), 2.8, 'var(--amber)');
+const liftSay = (i, s) => say(itemName(i).toUpperCase(), `${WHERE[s][0].toUpperCase() + WHERE[s].slice(1)}. ` + (i.k === 'odd' ? ODD[i.t].d + ' Tally wants it.' : i.k === 'part' ? 'A better one than yours. Bring it home to fit it.' : i.k === 'up' ? TOOL[i.t].d : i.t === S.gun ? 'A spare.' : `${padPrompts() ? 'Hold ' + btn('Y') : '1 or the mouse wheel'} to fight with it.`), 2.8, 'var(--amber)');
 function carry(i, to) { // on the first place it fits. False when there is no room for it
   const s = to || slotFor(i); if (!s) return false; hang(s, i); thud(i); liftSay(i, s); if (G.place === 'world' && !S.sawLoad && (G.loadTip = (G.loadTip || 0) + 1) < 4) { $('hint').innerHTML = `<b>${padPrompts() ? btn('B') : 'I'}</b> to see and sort what you carry`; $('hint').style.opacity = 1; G.hintT = 8; } return true;
 }
@@ -70,11 +70,11 @@ function quickSwap() { if (G.place !== 'world' || P.held || P.zip || P.tear || P
 /* ---- small things show on him too: rolls of tape on the hip chain, cells across the small of the back ---- */
 const belt = { sig: '', iron: null, glow: null, tape: null, lit: hot(0xffb030, 1.15) }, beltGeo = {};
 function dressBag() {
-  const n = SALV.map(k => Math.min(k === 'cell' ? 4 : k === 'tape' ? 4 : 2, P.bag[k])), sig = n.join(''); if (sig === belt.sig) return; belt.sig = sig; const B = golem.B, mk = (k, mat, p) => { const m = new Mesh(new THREE.BufferGeometry(), mat); m.frustumCulled = false; m.castShadow = true; p.add(m); return m; };
+  const n = SALV.map(k => Math.min(k === 'cell' ? 4 : k === 'tape' ? 4 : k === 'scrap' ? Math.ceil(P.bag[k] / 6) : 2, P.bag[k])), sig = n.join(''); if (sig === belt.sig) return; belt.sig = sig; const B = golem.B, mk = (k, mat, p) => { const m = new Mesh(new THREE.BufferGeometry(), mat); m.frustumCulled = false; m.castShadow = true; p.add(m); return m; };
   if (!belt.iron) { belt.iron = mk('iron', ironMat, B.hips); belt.glow = mk('glow', belt.lit, B.hips); belt.tape = mk('tape', ironMat, B.chain); belt.glow.castShadow = false; }
-  if (!beltGeo[sig]) { const r0 = rnd, [t, c, s, e] = n, a = new Kit(), g = new Kit(), r = new Kit(); for (let i = 0; i < t; i++) r.add(itemGeo.tape.clone().scale(.44, .5, .44), .02 + (i % 2) * .012, -.36 - i * .062, .012, .12 * (i % 2 ? 1 : -1), i, .1);
+  if (!beltGeo[sig]) { const r0 = rnd, [t, c, s, e, f] = n, a = new Kit(), g = new Kit(), r = new Kit(); for (let i = 0; i < t; i++) r.add(itemGeo.tape.clone().scale(.44, .5, .44), .02 + (i % 2) * .012, -.36 - i * .062, .012, .12 * (i % 2 ? 1 : -1), i, .1);
     for (let i = 0; i < e; i++) { const x = (i - (e - 1) / 2) * .118; a.add(itemGeo.cell.clone().scale(.36, .36, .36), x, .02, -.4 - .012 * Math.cos(x * 9), .1); g.add(prep(new THREE.CylinderGeometry(.047, .047, .074, 12, 1, true), 0xffffff), x, .02, -.4 - .012 * Math.cos(x * 9), .1); }
-    for (let i = 0; i < c; i++) a.add(itemGeo.coil.clone().scale(.42, .42, .42), .32 + i * .012, -.02 - i * .1, -.3 - i * .02, 0, .5, X90 - .2); for (let i = 0; i < s; i++) a.add(itemGeo.sensor.clone().scale(.44, .44, .44), -.3 - i * .1, .02, -.33 + i * .05, .15, 0, .1 - i * .2); beltGeo[sig] = [a, g, r].map(k => k.l.length ? k.geo() : null); rnd = r0; }
+    for (let i = 0; i < c; i++) a.add(itemGeo.coil.clone().scale(.42, .42, .42), .32 + i * .012, -.02 - i * .1, -.3 - i * .02, 0, .5, X90 - .2); for (let i = 0; i < s; i++) a.add(itemGeo.sensor.clone().scale(.44, .44, .44), -.3 - i * .1, .02, -.33 + i * .05, .15, 0, .1 - i * .2); for (let i = 0; i < Math.min(3, f); i++) a.add(itemGeo.scrap.clone().scale(.62, .62, .62), -.04 + (i - 1) * .16, -.16 - (i % 2) * .05, -.42, .3, i * 1.7, i); beltGeo[sig] = [a, g, r].map(k => k.l.length ? k.geo() : null); rnd = r0; }
   [belt.iron, belt.glow, belt.tape].forEach((m, i) => { m.visible = !!beltGeo[sig][i]; if (m.visible) m.geometry = beltGeo[sig][i]; });
 }
 
@@ -82,7 +82,7 @@ function dressBag() {
    What he packs stays on the shelves' books until the trip is over, so nothing is lost if the game stops half way. */
 const freeOf = (k, t) => (k === 'part' ? S.parts[t] : k === 'wpn' ? +S.guns.includes(t) - (S.gun === t) : k === 'odd' ? +(S.odd === t) : k === 'up' ? +(S.tools.includes(t) && !S.on.includes(t)) : S.stash[t] - P.bag[t]) - worn().filter(i => i.k === k && i.t === t).length;
 function packOn() { // hang on him whatever he was told to take, as far as the shelves have it
-  strip(); for (const k of ['tape', 'coil', 'sensor']) P.bag[k] = Math.min(S.pack[k], S.stash[k]); P.bag.cell = 0; for (const s of mounts()) { const i = S.pack.on[s]; if (i && fits(i, s) && freeOf(i.k, i.t) > 0) hang(s, { k: i.k, t: i.t }); }
+  strip(); for (const k of ['tape', 'coil', 'sensor']) P.bag[k] = Math.min(S.pack[k], S.stash[k]); P.bag.cell = P.bag.scrap = 0; /* scrap stays at the bench */ for (const s of mounts()) { const i = S.pack.on[s]; if (i && fits(i, s) && freeOf(i.k, i.t) > 0) hang(s, { k: i.k, t: i.t }); }
   if (S.odd && S.pack.home !== S.odd) { const o = { k: 'odd', t: S.odd }, s = S.pack.at && !P[S.pack.at] && fits(o, S.pack.at) ? S.pack.at : slotFor(o); if (s) hang(s, o); } dressBag();
 }
 function packSave() { const on = {}; let odd = null; for (const s of mounts()) if (P[s]) { if (P[s].k === 'odd') odd = s; else on[s] = P[s]; } if (!framed() && S.pack.on.rack) on.rack = S.pack.on.rack; S.pack.on = on; S.pack.home = S.odd && !odd ? S.odd : null; S.pack.at = odd; save(); }

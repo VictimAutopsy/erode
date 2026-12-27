@@ -69,6 +69,6 @@ function stepProcession(dt) {
   }
   for (const k in parts) parts[k].instanceMatrix.needsUpdate = true; const r = pro.red, fk = (pro.broken && pro.stop <= 0 ? .3 : 1) * (1 + .05 * Math.sin(t * 11) + .04 * Math.sin(t * 17)); pro.glowM.color.setRGB((3 + 2 * r) * fk, 1.45 * (1 - .85 * r) * fk, .5 * (1 - .8 * r) * fk);
   pro.songT -= dt; if (pro.stop <= 0 && pro.songT < 0) { pro.songT = 4.6; audio.play('chant', { x: pro.nx, z: pro.nz, reach: 105, gain: .62, wet: .7, vary: 0, rate: [1, 1, .8909, 1, 1.1892, 1, .8909, .7492][(pro.bar = (pro.bar || 0) + 1) % 8] }); }
-  const near = nd < 4.6 && !pro.broken; pro.in = damp(pro.in, near && P.speed < 4.2 ? 1 : 0, near ? 2 : 1.4, dt); if (near && P.speed > 6.6) { pro.run = (pro.run || 0) + dt; if (pro.run > .7) breakProcession(); } else pro.run = 0;
+  const near = nd < 4.6 && !pro.broken; pro.in = damp(pro.in, near && P.speed < 4.2 ? 1 : 0, near ? 2 : 1.4, dt); if (near && P.speed > 8.6) { pro.run = (pro.run || 0) + dt; if (pro.run > .7) breakProcession(); } else pro.run = 0;
   if (nd < 17 && !pro.told) { pro.told = true; tell(['They lit the streets once. When nobody came home, they went looking.', 'Their song covers everything that walks with them. Go slowly. Do not break it.']); } if (pro.in > .6 && !pro.said) { pro.said = true; say('YOU WALK AMONG THEM', 'Nothing can pick you out of the song.', 2.6, 'var(--amber)'); }
 }

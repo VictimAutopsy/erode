@@ -15,7 +15,9 @@ It ships three ways from the same source:
 - **Desktop only. A controller must be able to do everything**, in every menu, and prompts show the buttons of what is in use.
   It is tested on a Steam Deck (1280 × 800), and must look at least as good on a bigger screen.
 - **No time limit, no health bar, no game over at zero.** Parts of him wear out instead. The longer a trip, the more dangerous.
-- **Repair parts and upgrades are found in the world, never dropped by enemies.**
+- **Scrap and better parts are found in the world, never dropped by enemies.** Scrap mends at home (`mend`, `FIX` percent a piece); a part found makes one of his better for good (`S.lv`, up to `LVN`); tape
+  holds until something hits it, over trips too (`S.tapes`), and a taped part breaks in fewer blows than a whole one (`hit` in `02_subs`). `tests/rules.js` guards all of it.
+- **Time to look around.** The first minutes are quiet, and he should not be swarmed at the first place he searches. The danger still grows with the length of a trip.
 - The world is a **desolate wasteland**. Green is rare: dark, mossy, a glimpse of hope, never bright and never everywhere.
 - Every new thing gets its place in the **story** (`11_play.js` holds most of the words). Keep the lore in step.
 - Bigger ideas are proposed first and built once picked. Bug fixes, just do.
@@ -25,6 +27,8 @@ It ships three ways from the same source:
 
     bash build.sh                      # src/ -> index.html, with a syntax check
     bash tests/all.sh                  # every check, about fifteen minutes; needs Playwright with Chromium
+    node tests/play.js ash,rail,foundry 12 3   # somebody plays, not very well: how a trip goes minute by minute. PG=<page> plays another version. Run it after any change to fights, speed or loot
+    node tests/pop.js <folder> 170     # how much of the picture jumps while he runs, and pictures of the worst jumps
     node tests/start.js <folder>       # does what is in that folder start, for real
     bash web/build.sh <out>            # the browser version
     bash desktop/build.sh <out>        # both desktop versions; fetches Electron into <out> the first time (280 MB)
@@ -52,7 +56,7 @@ It ships three ways from the same source:
   bakes the ground's layers and `04f_works` those of walls, floors, metal and bark, into texture arrays while loading (`TEX=256` in a test makes them small and quick).
   A copy of such a material is made with `metal(kind, colour)` or `kin(m)`: `clone()` forgets the shader.
 - **Few triangles for the same picture.** Stone comes in three finenesses (`lod`, `FINE()`), what stands inside a building is only drawn from near (`Site.done`, `userData.inside`),
-  things in rows are split into squares (`makeCells`), and big things far off are swapped for simple ones (`farOff`). `node tests/tri.js` counts them.
+  nobody sees them change places, because a stone turns into its simple twin with the distance before it is swapped (`meet`, `AIR.mo`), and small things grow out of the ground (`GROWS`, `AIR.gr`). Things in rows are split into squares (`makeCells`), and big things far off are swapped for simple ones (`farOff`). `node tests/tri.js` counts them.
 - **Picture quality** (`GFX` in `01_core`): Automatic is for the Deck and watches the frame rate. Ultra and "Can it run ERODE?" are for strong computers; their finer textures, stone and
   soft shadows come at the next start. If a start with them does not get as far as the title, or the graphics chip gives up, the game goes back to High by itself (`erode.trying`, `tooMuch`).
 - The maps in `07c_light` are drawn from above and from the sun when he has walked some way. The one from above runs from south to north: `z` is turned round when it is read.
@@ -68,7 +72,7 @@ It ships three ways from the same source:
 - **The rail cart** took the place of the lift. `LINES` in `11cc_rails` holds the lines (which way they leave the hall, how they bend and climb, what they pass), `PORT` in `06b_world` the tracks in the valley, and
   `11ce_portal` builds the mouths. A new place needs one entry in `LINES`, one in `DROPS` and one in the `PORT` tables. The ride (`11cd_ride`) runs in a mode of its own, `G.mode === 'ride'`, where the world waits:
   `hop`, `turn`, `roll`, `out`, `off` on the way there; `hop`, `away`, then `in`, `off` on the way home. `RIDE.on` is true until he stands on his own feet again, and `rideOff()` ends it from anywhere.
-  `tests/ride.js` guards it (`keys`, `pad`, `skip`, `trip`, `home`), `tests/before.js` that a save and a kept trip from version 6 go on.
+  `tests/ride.js` guards it (`keys`, `pad`, `skip`, `trip`, `home`), `tests/before.js` that a save and a kept trip from version 6 go on (`OLD=89de7fc` for version 7).
 - `window.ERODE` hands the insides to the tests. `NODRAW=1` runs a test without drawing, which is many times faster.
 - **What he stands on is what is drawn.** `groundY` gives the ground as the chunks draw it (flat pieces 2.67 m wide); `rawY` is the finer sum behind it, only for
   corners, far views and what is too steep. Loose stone is solid in its real shape (`addStone`), low stones and floors are stood on (`floorY`, `q.flat`).
@@ -86,6 +90,8 @@ It ships three ways from the same source:
 - `NODRAW=1` answers helpers with empty meshes: the game must cope, and nothing solid may depend on a helper's result.
 - Ground under a roof needs `rd = (1, 0, 0, 1)`: then it is trodden earth and gravel, without sand. Local x is to the left when looking along z.
 - A collider with `hc = .01` is not seen by the camera; 0 counts as not set.
+- Inside `makeChunk` the name `P` is a list of points, not the player: ask `chunkD` how far off he is.
+- A hurt eye may dim, blur and narrow the picture. It must not shift lines of it or flicker: the owner took that for a fault of the screen.
 - More than three games at once do not start in time on four processors: those failures are not the game's.
 
 ## Still open with the owner
