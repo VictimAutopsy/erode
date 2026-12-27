@@ -119,6 +119,9 @@ newer program (`main.js`, `preload.js`, `update.js`) raises `SHELL` in both `src
 have to download the whole thing once more, so avoid it. The download people have is the program of commit `59c770f` with version 1 of the
 game inside, so the first start fetches the newest: a screen that stays on version 1 means that updates do not arrive there.
 
+The game says so itself (`12d_update.js`, asked for by the owner): a panel over the title after an update (`upFresh`, `upTold`), once, also for a download that fetched the newest before anybody played; and a question,
+start it now or later, when one arrives while the title is up. While he is out it is one line and a button on the pause screen. `tests/up4.js` guards it. One found while the game opens is started without asking: that is the program's doing, not the game's.
+
 The program asks in two ways (`ways` in `desktop/main.js`): Node's first on Linux, Chromium's first elsewhere, because too old a copy of a
 system library on Linux ends the whole program at Chromium's first secure connection. What it did is in `erode.log`, next to the saves.
 

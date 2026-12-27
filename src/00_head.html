@@ -141,7 +141,7 @@ body.home #map,body.home #bars,body.home #cross,body.home #diag,body.ride #map,b
 .box .ldT{font-size:17px;margin:0 0 10px;padding-right:20px}
 .take{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;background:rgba(0,0,0,.26);padding:6px 10px;margin:2px 0 12px;font-size:17px}.take span{display:flex;align-items:center}.take em{font:800 20px/1 var(--disp);color:var(--amber);margin-left:-3px}.take>b{font:800 26px/1 var(--disp);margin:0 6px 0 auto}.wide .th,p .th{display:inline-block;vertical-align:middle;margin:-.9em .5em -.9em -.4em}p>.th{float:left;margin:0 .7em 0 0}.take button{min-height:36px;padding:4px 16px;font-size:17px}
 @media(max-width:860px){.cols,.mem{grid-template-columns:1fr}}@media(max-height:790px){#pause .box{padding:14px 32px 14px}#pause h2{font-size:36px}#pause .row.pr{gap:7px;margin:2px 0 9px}#pause .row.pr button{min-height:39px}.pz .set{min-height:36.5px}.pz .set button{min-height:31px;padding:2px 14px}.pz #keys{row-gap:.5px}#pause .vnew{margin-top:7px}}@media(max-height:560px){.box{padding:14px 20px}#slots small{display:none}}
-#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#0f130f;z-index:9;transition:opacity .7s;padding:24px;font-size:max(20px,min(1.56vw,2.5vh));color:var(--dim)}#boot b{display:block;font-size:max(70px,min(16vw,38vh));margin-bottom:.09em}
+#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#0f130f;z-index:9;transition:opacity .7s;padding:24px;font-size:max(20px,min(1.56vw,2.5vh));color:var(--dim)}#boot b{display:block;font-size:max(70px,min(16vw,38vh));margin-bottom:.09em}#bootNew{display:block;color:var(--amber);font-weight:700;margin-bottom:.35em}#bootNew:empty{display:none}body:has(#upP.on) #tNew{visibility:hidden}#upL p{margin:0 0 9px;padding-left:16px;border-left:3px solid #6f8452;color:var(--bone)}#upP .row{margin-top:20px}#upF{margin:14px 0 0;font-size:17px;color:var(--dim)}#upF:empty{display:none}
 </style>
 </head>
 <body>
@@ -204,7 +204,8 @@ body.home #map,body.home #bars,body.home #cross,body.home #diag,body.ride #map,b
 <div id="fade"></div>
 <div id="title"><b>ERODE</b><p>Ninety years ago every machine began to sing the same song. As far as you know, you are the only one who cannot hear it.</p><span><span id="tGo">Click, press any key, or press a button on your controller</span></span><i id="tTrip" style="color:var(--amber)"></i><i>Headphones are worth it. Your ears are part of the game.</i><div id="tRow"><button id="tQuit" style="display:none">Quit</button><button id="tFull">Full screen</button><button id="tPad">Set up controller <span id="tPadY"></span></button></div><div id="tNew"></div></div>
 
-<div id="boot"><div><b>ERODE</b><span id="bootmsg">Cold start…</span></div></div>
+<div class="panel" id="upP" role="dialog" aria-labelledby="upT"><div class="box"><h2 id="upT"></h2><p id="upS"></p><div id="upL"></div><div class="row"><button class="go" id="upGo"></button><button id="upNo"></button></div><p id="upF"></p></div></div>
+<div id="boot"><div><b>ERODE</b><span id="bootNew"></span><span id="bootmsg">Cold start…</span></div></div>
 
 <script type="module">
 /* ============================================================================

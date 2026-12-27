@@ -1,4 +1,5 @@
 // a stand-in for the desktop program. The state comes from window.name-like constant replaced by the test
 (() => { const S = '__STATE__', w = { ready: { n: __NEXT__, shell: false, notes: ['He can climb ladders now.', 'New sounds for the Hollow.', 'Three fixes for the controller.'] }, shell: { n: 9, shell: true, notes: [] } }[S] || null;
+  if (S === 'fetched' && !location.search) { try { history.replaceState(null, '', '?run=2'); } catch (e) { /* a file: the check opens it with the number */ } }
   window.calls = []; const c = n => (...a) => { calls.push(n); }; window.desktop = { full: c('full'), isFull: () => true, onFull() {}, quit: c('quit'), version: () => ({ n: __NOW__, back: S === 'back' ? __NEXT__ : 0, waiting: w }), hold: async () => { calls.push('hold'); }, beat: c('beat'), alive: c('alive'), use: c('use'), onUpdate: f => { window.upTell = f; } };
-  try { if (S !== 'new') localStorage.setItem('erode.save', '{"trips":1}'); localStorage.setItem('erode.ver', S === 'news' || S === 'new' ? '0' : '__NOW__'); } catch (e) {} })();
+  try { if (S !== 'new' && S !== 'fetched') localStorage.setItem('erode.save', '{"trips":1}'); localStorage.setItem('erode.ver', ['news', 'new', 'fetched'].includes(S) ? '0' : '__NOW__'); } catch (e) {} })();

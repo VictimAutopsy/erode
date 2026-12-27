@@ -39,6 +39,9 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('erode.' + k)) ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('erode.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
 };
+let risen = false; // everything is built: only then can he get up
+/* Has this version just taken the place of an older one? Somebody who has played knows an older number (or none, from before it was kept). A download with an old game inside fetches the newest before anybody has played: then the program is at its second start already (run). */
+const upFresh = VERSION > store.get('ver', 0) && (!!store.get('save', null) || !!window.desktop && !UP.back && +new URLSearchParams(location.search).get('run') > 1); if (upFresh) $('bootNew').textContent = `Updated to version ${VERSION}`;
 /* ---------- Picture settings. Automatic trades sharpness for speed by itself; the others set where it may go. ---------- */
 /* sh, ms: shadow lines and edge smoothing. wide: lines of the wide shadow map. sky: does a roof darken what is under it. ao, dust: contact shade and light in the air, in parts of the picture's size (0: none); aoS, aoT, dustN: how many looks they take.
    near, fine: how far, in squares of 64 m, small things are laid out and stone is cut as finely as it can be. ss: how many times finer than the screen it is drawn. The last three hold from the next start on:
